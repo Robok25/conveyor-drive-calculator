@@ -12,7 +12,8 @@ export type DriveResults = {
   gearboxOutputRpm:number; finalPulleyRpm:number; actualBeltSpeedMMin:number;
   requiredTotalRatio:number; actualTotalRatio:number; chainRatio:number; pulleyRatio:number;
   pulleyTorqueNm:number; steadyPowerKw:number; motorPowerKw:number; selectedMotorPowerKw:number;
-  motorTorqueNm:number; requiredOutputTorqueNm:number; speedErrorPercent:number;
+  recommendedMotorKw:number; motorTorqueNm:number; requiredOutputTorqueNm:number;
+  availablePulleyTorqueNm:number; torqueMarginPercent:number; speedErrorPercent:number;
 };
 export const DEFAULT_INPUT:ConveyorInput={
  length:5,inclineDeg:0,productLoadKgPerM:20,beltMassKgPerM:4,speedMMin:10,

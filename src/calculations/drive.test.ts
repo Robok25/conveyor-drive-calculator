@@ -6,5 +6,6 @@ describe('drive model',()=>{
  it('reports zero gravity component on level conveyors',()=>expect(calculateDrive(DEFAULT_INPUT).gravityForceN).toBeCloseTo(0));
  it('detects downhill braking force when gravity exceeds friction',()=>{const r=calculateDrive({...DEFAULT_INPUT,inclineDeg:-20,frictionCoefficient:0.01});expect(r.brakingForceN).toBeGreaterThan(0);});
  it('calculates external transmission ratios',()=>{const r=calculateDrive({...DEFAULT_INPUT,driveSprocketTeeth:15,drivenSprocketTeeth:30,drivePulleyMm:100,drivenPulleyMm:200});expect(r.actualTotalRatio).toBeCloseTo(200);});
+ it('selects a standard motor rating not below the calculated power',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.recommendedMotorKw).toBeGreaterThanOrEqual(r.selectedMotorPowerKw);});
  it('validates impossible efficiency',()=>expect(validateInput({...DEFAULT_INPUT,efficiency:1.2}).length).toBeGreaterThan(0));
 });
