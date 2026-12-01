@@ -1,19 +1,21 @@
 # Conveyor Drive Calculator
 
-Aplicación web de predimensionamiento para motorización y transmisión de transportadores industriales.
+Aplicación web para predimensionamiento de accionamientos de transportadores.
 
-## Disponible en esta versión
-- Captura por secciones: transportador, resistencias/arranque y transmisión.
-- Cálculo estimado de masas, fuerzas de fricción/gravedad, aceleración lineal, torque y potencia continua.
-- Condición de arranque configurable: vacío, con carga máxima o ambas; comparación de fuerzas y torques de arranque.\n- Factor de servicio calculado automáticamente a partir de horas de operación y clase de carga, usando la tabla de Sumitomo.
-- Configuración de transmisión: directa a flecha, cadena/sprockets o banda/poleas (una sola etapa externa a la vez).
-- Familia de motorreductor contemplada para selección: **Sumitomo Hyponic**; las relaciones y capacidades comerciales deben verificarse con las tablas del catálogo oficial; el selector comercial y la base de datos de combinaciones Hyponic siguen pendientes; esta versión no selecciona todavía un modelo comercial definitivo.
-- Comparación de velocidad real contra velocidad objetivo.
-- Guardado automático local en el navegador.
-- Exportación de resultados y entradas a Excel.
-- Validación de entradas y pruebas unitarias.
+## Funciones actuales
+- Captura en unidades métricas: m, kg, kg/m², m/min, mm y N·m.
+- Comparación de arranque vacío, cargado o ambas condiciones.
+- Estimación de fuerzas, potencia, torque y relación de transmisión.
+- Transmisión directa, cadena/sprockets o banda/poleas.
+- Clasificación AGMA por método A según duración y tipo de carga del catálogo Hyponic.
+- Coincidencias comerciales preliminares contra la tabla trifásica 60 Hz / 4 polos de 2 HP (1.5 kW), página 3.21 del catálogo Hyponic v13.
+- Verificación independiente de un motorreductor capturado.
+- Exportación Excel, persistencia local y pruebas unitarias.
 
-## Ejecutar
+## Importante: cobertura de catálogo
+La base comercial integrada es **parcial**: actualmente contiene únicamente las combinaciones de 2 HP / 1.5 kW de la tabla 60 Hz. Si el cálculo necesita otra potencia, la app no inventa un modelo: informa que no hay coincidencia. Se debe completar la transcripción de todas las tablas de potencia antes de usar el selector como catálogo general.
+
+## Ejecutar localmente
 Requiere Node.js 20 o superior.
 
 ```bash
@@ -24,7 +26,7 @@ npm run build
 ```
 
 ## Publicación
-El repositorio incluye un workflow de GitHub Actions para compilar y publicar en GitHub Pages al hacer push a main. En GitHub, entra a Settings → Pages y selecciona **GitHub Actions** como Build and deployment source si aún no está configurado.
+El repositorio incluye GitHub Actions para compilar y publicar GitHub Pages. Configura Settings → Pages → Build and deployment → GitHub Actions.
 
 ## Advertencia de ingeniería
-Este modelo es una herramienta de predimensionamiento. No sustituye cálculo detallado ni selección del fabricante. Consulta [docs/formulas.md](docs/formulas.md) y [docs/references.md](docs/references.md). No modela tensiones de banda/cadena, inercias rotacionales, resistencias localizadas, cargas de ejes/rodamientos, capacidad térmica ni frenos. Valida siempre los datos con documentación técnica y condiciones reales del equipo.
+El cálculo de resistencia actual es una aproximación con coeficiente global editable; no es válido como modelo universal para todas las arquitecturas. No incluye inercias rotacionales, tensión inicial, resistencias localizadas, cargas de eje/rodamientos, rating térmico ni freno. Revisa [docs/formulas.md](docs/formulas.md) y [docs/references.md](docs/references.md). No usar como aprobación final de diseño.
