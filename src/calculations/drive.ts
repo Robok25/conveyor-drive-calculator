@@ -11,7 +11,8 @@ export function calculateDrive(x:ConveyorInput):DriveResults {
  const emptyMovingMassKg=beltMassKg;
  const emptyAccelerationForceN=x.accelerationSeconds>0?emptyMovingMassKg*v/x.accelerationSeconds:0;
  const loadedAccelerationForceN=x.accelerationSeconds>0?movingMassKg*v/x.accelerationSeconds:0;
- const emptyStartForceN=frictionForceN+emptyAccelerationForceN;
+ const emptyFrictionForceN=x.frictionCoefficient*emptyMovingMassKg*G*Math.cos(theta);
+ const emptyStartForceN=emptyFrictionForceN+emptyAccelerationForceN;
  const loadedStartForceN=drivingForceN+loadedAccelerationForceN;
  const governingStartForceN=x.startLoadMode==='empty'?emptyStartForceN:x.startLoadMode==='loaded'?loadedStartForceN:Math.max(emptyStartForceN,loadedStartForceN);
  const accelerationForceN=x.startLoadMode==='empty'?emptyAccelerationForceN:x.startLoadMode==='loaded'?loadedAccelerationForceN:Math.max(emptyAccelerationForceN,loadedAccelerationForceN);
