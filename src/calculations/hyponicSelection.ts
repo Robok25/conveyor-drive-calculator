@@ -9,7 +9,7 @@ export type HyponicRecommendation = {
   torqueMarginPercent: number;
 };
 
-const classRank: Record<RequiredAgmaClass, number> = { I: 1, II: 2, III: 3 };
+const classRank: Record<RequiredAgmaClass, number> = { I: 1, II: 2, III: 3, 'not-rated': 99 };
 
 /** Matching against the catalog's 60 Hz, 4-pole, three-phase table currently transcribed. */
 export function recommendHyponic(x: ConveyorInput, r: DriveResults): HyponicRecommendation[] {
@@ -17,6 +17,7 @@ export function recommendHyponic(x: ConveyorInput, r: DriveResults): HyponicReco
   if (!(externalRatio > 0) || !(r.pulleyRpmRequired > 0) || !(r.motorPowerKw > 0)) return [];
   const requiredOutputRpm = r.pulleyRpmRequired * externalRatio;
   const requiredClass = r.requiredAgmaClass;
+  if (requiredClass === 'not-rated') return [];
   const requiredMotorPowerKw = r.motorPowerKw;
   const requiredTorqueNm = r.requiredGearboxTorqueNm;
   const candidates = HYPONIC_60HZ_CATALOG.filter(c =>
