@@ -7,6 +7,7 @@ describe('drive model',()=>{
  it('detects downhill braking force when gravity exceeds friction',()=>{const r=calculateDrive({...DEFAULT_INPUT,inclineDeg:-20,frictionCoefficient:0.01});expect(r.brakingForceN).toBeGreaterThan(0);});
  it('calculates external transmission ratios',()=>{const r=calculateDrive({...DEFAULT_INPUT,driveSprocketTeeth:15,drivenSprocketTeeth:30,drivePulleyMm:100,drivenPulleyMm:200});expect(r.actualTotalRatio).toBeCloseTo(200);});
  it('selects a standard motor rating not below the calculated power',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.recommendedMotorKw).toBeGreaterThanOrEqual(r.selectedMotorPowerKw);});
+ it('uses total uniformly distributed product load without requiring kg/m input',()=>{const r=calculateDrive({...DEFAULT_INPUT,length:10,productLoadTotalKg:500});expect(r.productMassKg).toBeCloseTo(500);});
  it('converts belt areal mass to linear mass using belt width and both belt strands',()=>{const r=calculateDrive({...DEFAULT_INPUT,length:10,widthM:0.5,beltSurfaceMassKgPerM2:8});expect(r.beltMassKg).toBeCloseTo(80);});
  it('validates impossible efficiency',()=>expect(validateInput({...DEFAULT_INPUT,efficiency:1.2}).length).toBeGreaterThan(0));
 });
