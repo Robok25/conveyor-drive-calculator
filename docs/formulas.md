@@ -1,11 +1,11 @@
 # Modelo matemático — versión 0.2
 
 ## Entradas
-Longitud L (m), inclinación θ (grados; positiva ascendente), carga de producto q (kg/m), masa lineal de banda qb (kg/m por ramal), velocidad v (m/s), coeficiente global de fricción μ, aceleración ta (s), diámetro de polea motriz D (m), eficiencia total η.
+Longitud L (m), inclinación θ (grados; positiva ascendente), carga máxima total de producto Mp (kg), distribuida uniformemente en toda la longitud, masa superficial de banda mA (kg/m²), ancho B (m), velocidad v (m/s), coeficiente global de fricción μ, aceleración ta (s), diámetro de polea motriz D (m), eficiencia total η.
 
 ## Fuerzas y potencia
-- Masa de producto: mp = q L.
-- Masa de banda aproximada (ida y retorno): mb = 2 qb L.
+- Masa de producto: mp = Mp. La carga lineal equivalente se obtiene internamente como q = Mp / L.
+- Masa de banda aproximada (ida y retorno): mb = 2 mA B L.
 - Masa móvil aproximada: mm = mp + mb.
 - Fricción global: Ff = μ mm g cos(θ).
 - Gravedad del producto: Fg = mp g sin(θ).
@@ -30,21 +30,21 @@ La fuerza de aceleración se utiliza para estimar el torque de arranque; no se s
 - Velocidad real estimada: vreal = nfinal π D.
 
 ## Limitaciones importantes
-La carga de producto se supone uniformemente distribuida en toda la longitud. La fricción es un coeficiente global ilustrativo y la masa de banda se simplifica como dos ramales completos. No se modelan rodillos, guías, raspadores, faldones, curvas, acumulación, pérdidas localizadas, arranques bajo carga, inercias rotacionales de poleas/piñones/reductor, tensión inicial, tensión de ramal tenso y flojo, resistencia de banda/cadena, cargas de ejes/rodamientos ni capacidad térmica del motorreductor. El torque de arranque se presenta como estimación global, no como verificación de capacidad del reductor, cadena, chavetas o eje. En conveyors descendentes debe diseñarse un sistema de frenado/regeneración independiente; esta herramienta no lo dimensiona. No usar estos resultados como aprobación estructural o liberación de fabricación.
+La carga máxima total de producto se captura en kg y se supone uniformemente distribuida en toda la longitud; la aplicación calcula q = Mp / L. La fricción es un coeficiente global ilustrativo y la masa de banda se simplifica como dos ramales completos. No se modelan rodillos, guías, raspadores, faldones, curvas, acumulación, pérdidas localizadas, arranques bajo carga, inercias rotacionales de poleas/piñones/reductor, tensión inicial, tensión de ramal tenso y flojo, resistencia de banda/cadena, cargas de ejes/rodamientos ni capacidad térmica del motorreductor. El torque de arranque se presenta como estimación global, no como verificación de capacidad del reductor, cadena, chavetas o eje. En conveyors descendentes debe diseñarse un sistema de frenado/regeneración independiente; esta herramienta no lo dimensiona. No usar estos resultados como aprobación estructural o liberación de fabricación.
 
 ## Flujo de uso: predimensionamiento y verificación
 
 La interfaz separa dos etapas:
 
-1. **Predimensionamiento sin motor:** se capturan geometría, carga, velocidad, masa lineal de banda y condiciones de operación. La aplicación calcula potencia continua estimada, potencia preliminar con factor de servicio, torque de arranque en la polea, RPM de polea y relación total requerida.
+1. **Predimensionamiento sin motor:** se capturan geometría, carga máxima total de producto (kg), velocidad, masa superficial de banda (kg/m²) y condiciones de operación. La aplicación calcula potencia continua estimada, potencia preliminar con factor de servicio, torque de arranque en la polea, RPM de polea y relación total requerida.
 2. **Verificación de un candidato:** después de seleccionar un motorreductor, se capturan sus RPM nominales y relación del reductor, además de las etapas externas de cadena/poleas. Se estiman velocidad real, torque disponible y margen respecto al torque requerido.
 
 En el modo de predimensionamiento se usa 1,750 rpm como **referencia provisional** para expresar la relación total requerida. No representa un motor seleccionado ni debe tomarse como dato de placa. La eficiencia global, fricción, masa de banda y factores de arranque/servicio siguen siendo estimaciones cuando no proceden de datos de diseño o fabricante. Deben identificarse y reemplazarse por valores documentados conforme avance el proyecto.
 
 
-## Masa de la banda a partir de ficha técnica (kg/m²)
+## Carga de producto y masa de la banda
 
-El proveedor puede especificar la masa superficial de la banda como \(m_A\) en kg/m². La aplicación solicita además el ancho de banda \(B\) en metros y convierte internamente a masa lineal:
+La carga máxima de producto se captura directamente como masa total simultánea Mp en kg, suponiendo que el producto se distribuye uniformemente a lo largo del transportador. La aplicación obtiene la carga lineal equivalente con q = Mp / L. Por ejemplo, 500 kg sobre 10 m equivalen a 50 kg/m.\n\nEl proveedor puede especificar la masa superficial de la banda como \(m_A\) en kg/m². La aplicación solicita además el ancho de banda \(B\) en metros y convierte internamente a masa lineal:
 
 \[m_b=m_A B\quad[kg/m]\]
 
