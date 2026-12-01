@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {calculateDrive,validateInput,recommendedServiceFactor} from './drive';
+import {calculateDrive,validateInput,requiredAgmaClass} from './drive';
 import {DEFAULT_INPUT} from '../types';
 describe('drive model',()=>{
  it('calculates a positive drive estimate for normal operation',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.selectedMotorPowerKw).toBeGreaterThan(0);expect(r.requiredTotalRatio).toBeGreaterThan(0);});
@@ -8,7 +8,7 @@ describe('drive model',()=>{
  it('uses direct shaft connection without an external ratio',()=>{const r=calculateDrive({...DEFAULT_INPUT,externalTransmissionType:'direct'});expect(r.chainRatio).toBe(1);expect(r.pulleyRatio).toBe(1);expect(r.actualTotalRatio).toBeCloseTo(DEFAULT_INPUT.gearboxRatio);});
  it('calculates chain and sprocket ratio only when selected',()=>{const r=calculateDrive({...DEFAULT_INPUT,externalTransmissionType:'chain',driveSprocketTeeth:15,drivenSprocketTeeth:30,drivePulleyMm:100,drivenPulleyMm:200});expect(r.chainRatio).toBe(2);expect(r.pulleyRatio).toBe(1);expect(r.actualTotalRatio).toBeCloseTo(100);});
  it('calculates belt and pulley ratio only when selected',()=>{const r=calculateDrive({...DEFAULT_INPUT,externalTransmissionType:'belt',driveSprocketTeeth:15,drivenSprocketTeeth:30,drivePulleyMm:100,drivenPulleyMm:200});expect(r.chainRatio).toBe(1);expect(r.pulleyRatio).toBe(2);expect(r.actualTotalRatio).toBeCloseTo(100);});
- it('applies the calculated service factor to continuous motor power',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.selectionPowerKw).toBeCloseTo(r.motorPowerKw*r.requiredServiceFactor);});
+ it('maps application load and daily duration to Sumitomo Method A AGMA class',()=>{expect(requiredAgmaClass(3,'uniform')).toBe('I');expect(requiredAgmaClass(8,'moderate')).toBe('II');expect(requiredAgmaClass(8,'heavy')).toBe('III');expect(requiredAgmaClass(24,'uniform')).toBe('II');expect(requiredAgmaClass(24,'moderate')).toBe('III');expect(requiredAgmaClass(24,'heavy')).toBe('not-rated');});
  it('calculates candidate motor torque from entered rated power and RPM',()=>{const r=calculateDrive({...DEFAULT_INPUT,motorRatedPowerKw:2,motorRpm:1750});expect(r.motorTorqueNm).toBeCloseTo(9550*2/1750);});
  it('uses total uniformly distributed product load without requiring kg/m input',()=>{const r=calculateDrive({...DEFAULT_INPUT,length:10,productLoadTotalKg:500});expect(r.productMassKg).toBeCloseTo(500);});
  it('converts belt areal mass to linear mass using belt width and both belt strands',()=>{const r=calculateDrive({...DEFAULT_INPUT,length:10,widthM:0.5,beltSurfaceMassKgPerM2:8});expect(r.beltMassKg).toBeCloseTo(80);});
