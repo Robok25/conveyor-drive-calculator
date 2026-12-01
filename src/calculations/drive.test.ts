@@ -11,5 +11,7 @@ describe('drive model',()=>{
  it('selects a standard motor rating not below the calculated power',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.recommendedMotorKw).toBeGreaterThanOrEqual(r.selectedMotorPowerKw);});
  it('uses total uniformly distributed product load without requiring kg/m input',()=>{const r=calculateDrive({...DEFAULT_INPUT,length:10,productLoadTotalKg:500});expect(r.productMassKg).toBeCloseTo(500);});
  it('converts belt areal mass to linear mass using belt width and both belt strands',()=>{const r=calculateDrive({...DEFAULT_INPUT,length:10,widthM:0.5,beltSurfaceMassKgPerM2:8});expect(r.beltMassKg).toBeCloseTo(80);});
+ it('calculates empty start without product resistance',()=>{const r=calculateDrive({...DEFAULT_INPUT,startLoadMode:'empty'});const emptyFriction=DEFAULT_INPUT.frictionCoefficient*r.beltMassKg*9.80665;expect(r.emptyStartForceN).toBeGreaterThan(emptyFriction);expect(r.loadedStartForceN).toBeGreaterThan(r.emptyStartForceN);expect(r.governingStartForceN).toBeCloseTo(r.emptyStartForceN);});
+ it('uses the more demanding condition when both start modes are possible',()=>{const r=calculateDrive({...DEFAULT_INPUT,startLoadMode:'both'});expect(r.governingStartForceN).toBe(Math.max(r.emptyStartForceN,r.loadedStartForceN));});
  it('validates impossible efficiency',()=>expect(validateInput({...DEFAULT_INPUT,efficiency:1.2}).length).toBeGreaterThan(0));
 });
