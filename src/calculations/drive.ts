@@ -3,7 +3,9 @@ const G=9.80665;
 const MOTOR_SIZES_KW=[0.06,0.09,0.12,0.18,0.25,0.37,0.55,0.75,1.1,1.5,2.2,3,4,5.5,7.5,11,15,18.5,22,30,37,45,55,75,90,110,132,160,200,250];
 export function calculateDrive(x:ConveyorInput):DriveResults {
  const L=Math.max(0,x.length),theta=x.inclineDeg*Math.PI/180,v=Math.max(0,x.speedMMin)/60;
- const productMassKg=x.productLoadKgPerM*L,beltMassKg=2*x.beltMassKgPerM*L,movingMassKg=productMassKg+beltMassKg;
+ const productMassKg=x.productLoadKgPerM*L;
+ const beltLinearMassKgPerM=x.beltSurfaceMassKgPerM2*x.widthM;
+ const beltMassKg=2*beltLinearMassKgPerM*L,movingMassKg=productMassKg+beltMassKg;
  const frictionForceN=x.frictionCoefficient*movingMassKg*G*Math.cos(theta),gravityForceN=productMassKg*G*Math.sin(theta);
  const signedSteadyForceN=frictionForceN+gravityForceN,drivingForceN=Math.max(0,signedSteadyForceN),brakingForceN=Math.max(0,-signedSteadyForceN);
  const accelerationForceN=x.accelerationSeconds>0?movingMassKg*v/x.accelerationSeconds:0,startDesignForceN=(drivingForceN+accelerationForceN)*x.startFactor;
@@ -11,7 +13,7 @@ export function calculateDrive(x:ConveyorInput):DriveResults {
  const chainRatio=x.driveSprocketTeeth>0?x.drivenSprocketTeeth/x.driveSprocketTeeth:0,pulleyRatio=x.drivePulleyMm>0?x.drivenPulleyMm/x.drivePulleyMm:0;
  const actualTotalRatio=x.gearboxRatio*chainRatio*pulleyRatio,gearboxOutputRpm=x.motorRpm/x.gearboxRatio;
  const finalPulleyRpm=actualTotalRatio>0?x.motorRpm/actualTotalRatio:0,actualBeltSpeedMMin=finalPulleyRpm*Math.PI*(x.pulleyDiameterMm/1000);
- const requiredTotalRatio=pulleyRpmRequired>0?x.motorRpm/pulleyRpmRequired:0,pulleyTorqueNm=startDesignForceN*radius;
+ const requiredTotalRatio=pulleyRpmRequired>0?1750/pulleyRpmRequired:0,pulleyTorqueNm=startDesignForceN*radius;
  const steadyPowerKw=drivingForceN*v/1000,motorPowerKw=x.efficiency>0?steadyPowerKw/x.efficiency:0,selectedMotorPowerKw=motorPowerKw*x.serviceFactor;
  const recommendedMotorKw=MOTOR_SIZES_KW.find(k=>k>=selectedMotorPowerKw)??MOTOR_SIZES_KW[MOTOR_SIZES_KW.length-1];
  const motorTorqueNm=x.motorRpm>0?9550*recommendedMotorKw/x.motorRpm:0,requiredOutputTorqueNm=x.efficiency>0?pulleyTorqueNm/x.efficiency:0;
@@ -22,9 +24,9 @@ export function calculateDrive(x:ConveyorInput):DriveResults {
 }
 export function validateInput(x:ConveyorInput):string[]{
  const errors:string[]=[];
- const positive:(keyof ConveyorInput)[]=['length','speedMMin','pulleyDiameterMm','efficiency','startFactor','serviceFactor','motorRpm','gearboxRatio','driveSprocketTeeth','drivenSprocketTeeth','drivePulleyMm','drivenPulleyMm'];
+ const positive:(keyof ConveyorInput)[]=['length','widthM','speedMMin','pulleyDiameterMm','efficiency','startFactor','serviceFactor','motorRpm','gearboxRatio','driveSprocketTeeth','drivenSprocketTeeth','drivePulleyMm','drivenPulleyMm'];
  for(const k of positive)if(!Number.isFinite(x[k])||Number(x[k])<=0)errors.push(`${String(k)} debe ser mayor que cero.`);
- if(x.productLoadKgPerM<0||x.beltMassKgPerM<0)errors.push('Las cargas lineales no pueden ser negativas.');
+ if(x.productLoadKgPerM<0||x.beltSurfaceMassKgPerM2<0)errors.push('Las cargas no pueden ser negativas.');
  if(x.frictionCoefficient<0)errors.push('El coeficiente de fricción no puede ser negativo.');
  if(x.accelerationSeconds<0)errors.push('El tiempo de aceleración no puede ser negativo.');
  if(x.efficiency>1)errors.push('La eficiencia debe expresarse entre 0 y 1.');
