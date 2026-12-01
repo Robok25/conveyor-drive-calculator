@@ -17,7 +17,7 @@ export function recommendHyponic(x: ConveyorInput, r: DriveResults): HyponicReco
   if (!(externalRatio > 0) || !(r.pulleyRpmRequired > 0) || !(r.motorPowerKw > 0)) return [];
   const requiredOutputRpm = r.pulleyRpmRequired * externalRatio;
   const requiredClass = r.requiredAgmaClass;
-  if (requiredClass === 'not-rated') return [];
+  if (requiredClass === 'not-rated' || Math.abs(x.motorRpm - 1750) / 1750 > 0.02) return [];
   const requiredMotorPowerKw = r.motorPowerKw;
   const requiredTorqueNm = r.requiredGearboxTorqueNm;
   const candidates = HYPONIC_60HZ_CATALOG.filter(c =>
@@ -33,7 +33,7 @@ export function recommendHyponic(x: ConveyorInput, r: DriveResults): HyponicReco
       torqueMarginPercent: requiredTorqueNm > 0 ? (candidate.outputTorqueNm / requiredTorqueNm - 1) * 100 : 0
     };
   });
-  return candidates.sort((a,b) =>
+  return candidates.filter(c => Math.abs(c.speedErrorPercent) <= 10).sort((a,b) =>
     a.candidate.motorPowerKw - b.candidate.motorPowerKw ||
     Math.abs(a.speedErrorPercent) - Math.abs(b.speedErrorPercent) ||
     a.candidate.outputTorqueNm - b.candidate.outputTorqueNm
