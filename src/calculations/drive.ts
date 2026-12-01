@@ -3,7 +3,7 @@ const G=9.80665;
 const MOTOR_SIZES_KW=[0.06,0.09,0.12,0.18,0.25,0.37,0.55,0.75,1.1,1.5,2.2,3,4,5.5,7.5,11,15,18.5,22,30,37,45,55,75,90,110,132,160,200,250];
 export function calculateDrive(x:ConveyorInput):DriveResults {
  const L=Math.max(0,x.length),theta=x.inclineDeg*Math.PI/180,v=Math.max(0,x.speedMMin)/60;
- const productMassKg=x.productLoadKgPerM*L;
+ const productMassKg=x.productLoadTotalKg;
  const beltLinearMassKgPerM=x.beltSurfaceMassKgPerM2*x.widthM;
  const beltMassKg=2*beltLinearMassKgPerM*L,movingMassKg=productMassKg+beltMassKg;
  const frictionForceN=x.frictionCoefficient*movingMassKg*G*Math.cos(theta),gravityForceN=productMassKg*G*Math.sin(theta);
@@ -26,7 +26,7 @@ export function validateInput(x:ConveyorInput):string[]{
  const errors:string[]=[];
  const positive:(keyof ConveyorInput)[]=['length','widthM','speedMMin','pulleyDiameterMm','efficiency','startFactor','serviceFactor','motorRpm','gearboxRatio','driveSprocketTeeth','drivenSprocketTeeth','drivePulleyMm','drivenPulleyMm'];
  for(const k of positive)if(!Number.isFinite(x[k])||Number(x[k])<=0)errors.push(`${String(k)} debe ser mayor que cero.`);
- if(x.productLoadKgPerM<0||x.beltSurfaceMassKgPerM2<0)errors.push('Las cargas no pueden ser negativas.');
+ if(x.productLoadTotalKg<0||x.beltSurfaceMassKgPerM2<0)errors.push('Las cargas no pueden ser negativas.');
  if(x.frictionCoefficient<0)errors.push('El coeficiente de fricción no puede ser negativo.');
  if(x.accelerationSeconds<0)errors.push('El tiempo de aceleración no puede ser negativo.');
  if(x.efficiency>1)errors.push('La eficiencia debe expresarse entre 0 y 1.');
