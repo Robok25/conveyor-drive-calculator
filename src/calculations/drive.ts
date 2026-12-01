@@ -1,6 +1,5 @@
 import type {ConveyorInput,DriveResults} from '../types';
 const G=9.80665;
-const MOTOR_SIZES_KW=[0.06,0.09,0.12,0.18,0.25,0.37,0.55,0.75,1.1,1.5,2.2,3,4,5.5,7.5,11,15,18.5,22,30,37,45,55,75,90,110,132,160,200,250];
 export function recommendedServiceFactor(hoursPerDay:number,loadClass:ConveyorInput['agmaLoadClass']):number {
  const row=hoursPerDay<=0.5?0:hoursPerDay<=3?1:hoursPerDay<=10?2:3;
  const table={uniform:[0.5,0.8,1.0,1.25],moderate:[0.8,1.0,1.25,1.5],heavy:[1.25,1.5,1.75,2.0]} as const;
@@ -31,16 +30,15 @@ export function calculateDrive(x:ConveyorInput):DriveResults {
  const requiredServiceFactor=recommendedServiceFactor(x.hoursPerDay,x.agmaLoadClass);
  const steadyPowerKw=drivingForceN*v/1000,motorPowerKw=x.efficiency>0?steadyPowerKw/x.efficiency:0,selectedMotorPowerKw=motorPowerKw*requiredServiceFactor;
  const selectionPowerKw=selectedMotorPowerKw;
- const recommendedMotorKw=MOTOR_SIZES_KW.find(k=>k>=selectedMotorPowerKw)??MOTOR_SIZES_KW[MOTOR_SIZES_KW.length-1];
- const motorTorqueNm=x.motorRpm>0?9550*recommendedMotorKw/x.motorRpm:0,requiredOutputTorqueNm=x.efficiency>0?pulleyTorqueNm/x.efficiency:0;
+ const motorTorqueNm=x.motorRpm>0?9550*x.motorRatedPowerKw/x.motorRpm:0,requiredOutputTorqueNm=pulleyTorqueNm;
  const availablePulleyTorqueNm=motorTorqueNm*actualTotalRatio*x.efficiency;
  const torqueMarginPercent=requiredOutputTorqueNm>0?(availablePulleyTorqueNm/requiredOutputTorqueNm-1)*100:0;
  const speedErrorPercent=x.speedMMin>0?(actualBeltSpeedMMin-x.speedMMin)/x.speedMMin*100:0;
- return {productMassKg,beltMassKg,movingMassKg,frictionForceN,gravityForceN,signedSteadyForceN,drivingForceN,brakingForceN,accelerationForceN,startDesignForceN,emptyStartForceN,loadedStartForceN,governingStartForceN,emptyStartTorqueNm,loadedStartTorqueNm,governingStartTorqueNm,requiredServiceFactor,selectionPowerKw,pulleyRpmRequired,gearboxOutputRpm,finalPulleyRpm,actualBeltSpeedMMin,requiredTotalRatio,actualTotalRatio,chainRatio,pulleyRatio,pulleyTorqueNm,steadyPowerKw,motorPowerKw,selectedMotorPowerKw,recommendedMotorKw,motorTorqueNm,requiredOutputTorqueNm,availablePulleyTorqueNm,torqueMarginPercent,speedErrorPercent};
+ return {productMassKg,beltMassKg,movingMassKg,frictionForceN,gravityForceN,signedSteadyForceN,drivingForceN,brakingForceN,accelerationForceN,startDesignForceN,emptyStartForceN,loadedStartForceN,governingStartForceN,emptyStartTorqueNm,loadedStartTorqueNm,governingStartTorqueNm,requiredServiceFactor,selectionPowerKw,pulleyRpmRequired,gearboxOutputRpm,finalPulleyRpm,actualBeltSpeedMMin,requiredTotalRatio,actualTotalRatio,chainRatio,pulleyRatio,pulleyTorqueNm,steadyPowerKw,motorPowerKw,selectedMotorPowerKw,motorTorqueNm,requiredOutputTorqueNm,availablePulleyTorqueNm,torqueMarginPercent,speedErrorPercent};
 }
 export function validateInput(x:ConveyorInput):string[]{
  const errors:string[]=[];
- const positive:(keyof ConveyorInput)[]=['length','widthM','speedMMin','pulleyDiameterMm','efficiency','motorRpm','gearboxRatio'];
+ const positive:(keyof ConveyorInput)[]=['length','widthM','speedMMin','pulleyDiameterMm','efficiency','motorRatedPowerKw','motorRpm','gearboxRatio'];
  if(x.externalTransmissionType==='chain')positive.push('driveSprocketTeeth','drivenSprocketTeeth');
  if(x.externalTransmissionType==='belt')positive.push('drivePulleyMm','drivenPulleyMm');
  for(const k of positive)if(!Number.isFinite(x[k])||Number(x[k])<=0)errors.push(`${String(k)} debe ser mayor que cero.`);
