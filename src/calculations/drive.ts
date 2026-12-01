@@ -10,7 +10,7 @@ export function calculateDrive(x:ConveyorInput):DriveResults {
  const signedSteadyForceN=frictionForceN+gravityForceN,drivingForceN=Math.max(0,signedSteadyForceN),brakingForceN=Math.max(0,-signedSteadyForceN);
  const accelerationForceN=x.accelerationSeconds>0?movingMassKg*v/x.accelerationSeconds:0,startDesignForceN=(drivingForceN+accelerationForceN)*x.startFactor;
  const radius=x.pulleyDiameterMm/2000,pulleyRpmRequired=radius>0?v/(2*Math.PI*radius)*60:0;
- const chainRatio=x.driveSprocketTeeth>0?x.drivenSprocketTeeth/x.driveSprocketTeeth:0,pulleyRatio=x.drivePulleyMm>0?x.drivenPulleyMm/x.drivePulleyMm:0;
+ const chainRatio=x.externalTransmissionType==='chain'&&x.driveSprocketTeeth>0?x.drivenSprocketTeeth/x.driveSprocketTeeth:1,pulleyRatio=x.externalTransmissionType==='belt'&&x.drivePulleyMm>0?x.drivenPulleyMm/x.drivePulleyMm:1;
  const actualTotalRatio=x.gearboxRatio*chainRatio*pulleyRatio,gearboxOutputRpm=x.motorRpm/x.gearboxRatio;
  const finalPulleyRpm=actualTotalRatio>0?x.motorRpm/actualTotalRatio:0,actualBeltSpeedMMin=finalPulleyRpm*Math.PI*(x.pulleyDiameterMm/1000);
  const requiredTotalRatio=pulleyRpmRequired>0?x.motorRpm/pulleyRpmRequired:0,pulleyTorqueNm=startDesignForceN*radius;
@@ -24,7 +24,9 @@ export function calculateDrive(x:ConveyorInput):DriveResults {
 }
 export function validateInput(x:ConveyorInput):string[]{
  const errors:string[]=[];
- const positive:(keyof ConveyorInput)[]=['length','widthM','speedMMin','pulleyDiameterMm','efficiency','startFactor','serviceFactor','motorRpm','gearboxRatio','driveSprocketTeeth','drivenSprocketTeeth','drivePulleyMm','drivenPulleyMm'];
+ const positive:(keyof ConveyorInput)[]=['length','widthM','speedMMin','pulleyDiameterMm','efficiency','startFactor','serviceFactor','motorRpm','gearboxRatio'];
+ if(x.externalTransmissionType==='chain')positive.push('driveSprocketTeeth','drivenSprocketTeeth');
+ if(x.externalTransmissionType==='belt')positive.push('drivePulleyMm','drivenPulleyMm');
  for(const k of positive)if(!Number.isFinite(x[k])||Number(x[k])<=0)errors.push(`${String(k)} debe ser mayor que cero.`);
  if(x.productLoadTotalKg<0||x.beltSurfaceMassKgPerM2<0)errors.push('Las cargas no pueden ser negativas.');
  if(x.frictionCoefficient<0)errors.push('El coeficiente de fricción no puede ser negativo.');
