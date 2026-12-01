@@ -1,0 +1,3 @@
+import {describe,it,expect} from 'vitest'; import {calculateDrive} from './drive';
+const base={length:5,inclineDeg:0,productLoadKgPerM:20,beltMassKgPerM:4,speedMMin:10,frictionCoefficient:0.04,accelerationSeconds:2,pulleyDiameterMm:200,efficiency:0.85,startFactor:1.3,serviceFactor:1.2,motorRpm:1750};
+describe('calculateDrive',()=>{it('returns positive power and reduction for valid input',()=>{const r=calculateDrive(base);expect(r.selectedPowerKw).toBeGreaterThan(0);expect(r.reductionRatio).toBeGreaterThan(0);});it('has zero gravity force on level conveyor',()=>expect(calculateDrive(base).gravityForceN).toBeCloseTo(0));});
