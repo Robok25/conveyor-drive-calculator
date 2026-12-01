@@ -27,14 +27,15 @@ export function calculateDrive(x:ConveyorInput):DriveResults {
  const finalPulleyRpm=actualTotalRatio>0?x.motorRpm/actualTotalRatio:0,actualBeltSpeedMMin=finalPulleyRpm*Math.PI*(x.pulleyDiameterMm/1000);
  const requiredTotalRatio=pulleyRpmRequired>0?x.motorRpm/pulleyRpmRequired:0,pulleyTorqueNm=startDesignForceN*radius;
  const emptyStartTorqueNm=emptyStartForceN*radius,loadedStartTorqueNm=loadedStartForceN*radius,governingStartTorqueNm=governingStartForceN*radius;
+ const steadyPulleyTorqueNm=drivingForceN*radius;
  const requiredServiceFactor=recommendedServiceFactor(x.hoursPerDay,x.agmaLoadClass);
  const steadyPowerKw=drivingForceN*v/1000,motorPowerKw=x.efficiency>0?steadyPowerKw/x.efficiency:0,selectedMotorPowerKw=motorPowerKw*requiredServiceFactor;
  const selectionPowerKw=selectedMotorPowerKw;
- const motorTorqueNm=x.motorRpm>0?9550*x.motorRatedPowerKw/x.motorRpm:0,requiredOutputTorqueNm=pulleyTorqueNm;
+ const motorTorqueNm=x.motorRpm>0?9550*x.motorRatedPowerKw/x.motorRpm:0,requiredOutputTorqueNm=steadyPulleyTorqueNm;
  const availablePulleyTorqueNm=motorTorqueNm*actualTotalRatio*x.efficiency;
  const torqueMarginPercent=requiredOutputTorqueNm>0?(availablePulleyTorqueNm/requiredOutputTorqueNm-1)*100:0;
  const speedErrorPercent=x.speedMMin>0?(actualBeltSpeedMMin-x.speedMMin)/x.speedMMin*100:0;
- return {productMassKg,beltMassKg,movingMassKg,frictionForceN,gravityForceN,signedSteadyForceN,drivingForceN,brakingForceN,accelerationForceN,startDesignForceN,emptyStartForceN,loadedStartForceN,governingStartForceN,emptyStartTorqueNm,loadedStartTorqueNm,governingStartTorqueNm,requiredServiceFactor,selectionPowerKw,pulleyRpmRequired,gearboxOutputRpm,finalPulleyRpm,actualBeltSpeedMMin,requiredTotalRatio,actualTotalRatio,chainRatio,pulleyRatio,pulleyTorqueNm,steadyPowerKw,motorPowerKw,selectedMotorPowerKw,motorTorqueNm,requiredOutputTorqueNm,availablePulleyTorqueNm,torqueMarginPercent,speedErrorPercent};
+ return {productMassKg,beltMassKg,movingMassKg,frictionForceN,gravityForceN,signedSteadyForceN,drivingForceN,brakingForceN,accelerationForceN,startDesignForceN,emptyStartForceN,loadedStartForceN,governingStartForceN,emptyStartTorqueNm,loadedStartTorqueNm,governingStartTorqueNm,requiredServiceFactor,selectionPowerKw,pulleyRpmRequired,gearboxOutputRpm,finalPulleyRpm,actualBeltSpeedMMin,requiredTotalRatio,actualTotalRatio,chainRatio,pulleyRatio,pulleyTorqueNm,steadyPulleyTorqueNm,steadyPowerKw,motorPowerKw,selectedMotorPowerKw,motorTorqueNm,requiredOutputTorqueNm,availablePulleyTorqueNm,torqueMarginPercent,speedErrorPercent};
 }
 export function validateInput(x:ConveyorInput):string[]{
  const errors:string[]=[];
