@@ -1,7 +1,7 @@
 # Modelo matemático — versión 0.2
 
 ## Entradas
-Longitud L (m), inclinación θ (grados; positiva ascendente), carga máxima total de producto Mp (kg), distribuida uniformemente en toda la longitud, masa superficial de banda mA (kg/m²), ancho B (m), velocidad v (m/s), coeficiente global de fricción μ, tiempo de aceleración ta (s), condición de arranque (vacío, con carga o ambas), diámetro de polea motriz D (m), eficiencia total η.
+Longitud L (m), inclinación θ (grados; positiva ascendente), carga máxima total de producto Mp (kg), distribuida uniformemente en toda la longitud, masa superficial de banda mA (kg/m²), ancho B (m), velocidad v (m/s), coeficiente global de resistencia μ, tiempo de aceleración ta (s), clase de carga AGMA (U, M o H), condición de arranque (vacío, con carga o ambas), diámetro de polea motriz D (m), eficiencia total η.
 
 ## Fuerzas y potencia
 - Masa de producto: mp = Mp. La carga lineal equivalente se obtiene internamente como q = Mp / L.
@@ -16,7 +16,7 @@ Longitud L (m), inclinación θ (grados; positiva ascendente), carga máxima tot
 - Torque de diseño en polea: T = Fstart D / 2.
 - Potencia estacionaria en polea: P = Fdrive v.
 - Potencia de motor estimada: Pmotor = P / η.
-- Potencia de selección preliminar: Psel = Pmotor Kservice.
+- Factor de servicio recomendado: tabla Sumitomo según horas/día y clase de carga: U = 0.50 / 0.80 / 1.00 / 1.25; M = 0.80 / 1.00 / 1.25 / 1.50; H = 1.25 / 1.50 / 1.75 / 2.00 para 0.5 / 3 / 10 / 24 h/día. Se usa el siguiente escalón de servicio para no interpolar a la baja.\n- Potencia de selección preliminar: Psel = Pmotor × FS.
 
 La fuerza de aceleración se utiliza para estimar el torque de arranque; no se suma a la potencia continua nominal. Esta separación evita presentar la potencia de arranque como potencia continua. El modelo actual considera únicamente aceleración lineal de las masas aproximadas; no incluye inercias rotacionales, fricción estática de arranque ni curva par-velocidad del motor.
 
@@ -39,7 +39,7 @@ La interfaz separa dos etapas:
 1. **Predimensionamiento sin motor:** se capturan geometría, carga máxima total de producto (kg), velocidad, masa superficial de banda (kg/m²) y condiciones de operación. La aplicación calcula potencia continua estimada, potencia preliminar con factor de servicio, torque de arranque en la polea, RPM de polea y relación total requerida.
 2. **Verificación de un candidato:** después de seleccionar un motorreductor, se capturan sus RPM nominales y relación del reductor, además de las etapas externas de cadena/poleas. Se estiman velocidad real, torque disponible y margen respecto al torque requerido.
 
-En el modo de predimensionamiento se usa 1,750 rpm como **referencia provisional** para expresar la relación total requerida. No representa un motor seleccionado ni debe tomarse como dato de placa. La eficiencia global, fricción, masa de banda y factor de servicio siguen siendo estimaciones cuando no proceden de datos de diseño o fabricante. Deben identificarse y reemplazarse por valores documentados conforme avance el proyecto.
+En el modo de predimensionamiento se usa 1,750 rpm como **referencia provisional** para expresar la relación total requerida. No representa un motor seleccionado ni debe tomarse como dato de placa. La eficiencia global, resistencia, masa de banda y clasificación AGMA dependen de datos de diseño. El factor de servicio se calcula según la tabla del catálogo Sumitomo. Deben identificarse y reemplazarse por valores documentados conforme avance el proyecto.
 
 
 ## Carga de producto y masa de la banda
