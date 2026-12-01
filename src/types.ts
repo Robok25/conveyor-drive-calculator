@@ -22,7 +22,7 @@ export type DriveResults = {
   requiredServiceFactor:number; selectionPowerKw:number; pulleyRpmRequired:number;
   gearboxOutputRpm:number; finalPulleyRpm:number; actualBeltSpeedMMin:number;
   requiredTotalRatio:number; actualTotalRatio:number; chainRatio:number; pulleyRatio:number;
-  pulleyTorqueNm:number; steadyPowerKw:number; motorPowerKw:number; selectedMotorPowerKw:number;
+  pulleyTorqueNm:number; steadyPulleyTorqueNm:number; steadyPowerKw:number; motorPowerKw:number; selectedMotorPowerKw:number;
   motorTorqueNm:number; requiredOutputTorqueNm:number;
   availablePulleyTorqueNm:number; torqueMarginPercent:number; speedErrorPercent:number;
 };
