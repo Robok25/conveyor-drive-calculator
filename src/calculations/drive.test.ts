@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {calculateDrive,validateInput,requiredAgmaClass} from './drive';
+import {calculateDrive,validateInput,getRequiredAgmaClass} from './drive';
 import {DEFAULT_INPUT} from '../types';
 describe('drive model',()=>{
  it('calculates a positive drive estimate for normal operation',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.selectedMotorPowerKw).toBeGreaterThan(0);expect(r.requiredTotalRatio).toBeGreaterThan(0);});
