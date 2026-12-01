@@ -13,7 +13,7 @@ export function calculateDrive(x:ConveyorInput):DriveResults {
  const chainRatio=x.driveSprocketTeeth>0?x.drivenSprocketTeeth/x.driveSprocketTeeth:0,pulleyRatio=x.drivePulleyMm>0?x.drivenPulleyMm/x.drivePulleyMm:0;
  const actualTotalRatio=x.gearboxRatio*chainRatio*pulleyRatio,gearboxOutputRpm=x.motorRpm/x.gearboxRatio;
  const finalPulleyRpm=actualTotalRatio>0?x.motorRpm/actualTotalRatio:0,actualBeltSpeedMMin=finalPulleyRpm*Math.PI*(x.pulleyDiameterMm/1000);
- const requiredTotalRatio=pulleyRpmRequired>0?1750/pulleyRpmRequired:0,pulleyTorqueNm=startDesignForceN*radius;
+ const requiredTotalRatio=pulleyRpmRequired>0?x.motorRpm/pulleyRpmRequired:0,pulleyTorqueNm=startDesignForceN*radius;
  const steadyPowerKw=drivingForceN*v/1000,motorPowerKw=x.efficiency>0?steadyPowerKw/x.efficiency:0,selectedMotorPowerKw=motorPowerKw*x.serviceFactor;
  const recommendedMotorKw=MOTOR_SIZES_KW.find(k=>k>=selectedMotorPowerKw)??MOTOR_SIZES_KW[MOTOR_SIZES_KW.length-1];
  const motorTorqueNm=x.motorRpm>0?9550*recommendedMotorKw/x.motorRpm:0,requiredOutputTorqueNm=x.efficiency>0?pulleyTorqueNm/x.efficiency:0;
