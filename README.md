@@ -7,7 +7,7 @@ Aplicación web de predimensionamiento para motorización y transmisión de tran
 - Cálculo estimado de masas, fuerzas de fricción/gravedad, aceleración lineal, torque y potencia continua.
 - Condición de arranque configurable: vacío, con carga máxima o ambas; comparación de fuerzas y torques de arranque.\n- Factor de servicio calculado automáticamente a partir de horas de operación y clase de carga, usando la tabla de Sumitomo.
 - Configuración de transmisión: directa a flecha, cadena/sprockets o banda/poleas (una sola etapa externa a la vez).
-- Familia de motorreductor contemplada para selección: **Sumitomo Hyponic**; las relaciones y capacidades comerciales deben verificarse con las tablas del catálogo oficial; el selector comercial se incorporará por etapas.
+- Familia de motorreductor contemplada para selección: **Sumitomo Hyponic**; las relaciones y capacidades comerciales deben verificarse con las tablas del catálogo oficial; el selector comercial y la base de datos de combinaciones Hyponic siguen pendientes; esta versión no selecciona todavía un modelo comercial definitivo.
 - Comparación de velocidad real contra velocidad objetivo.
 - Guardado automático local en el navegador.
 - Exportación de resultados y entradas a Excel.
