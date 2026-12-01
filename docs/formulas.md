@@ -31,3 +31,12 @@ La fuerza de aceleración se utiliza para estimar el torque de arranque; no se s
 
 ## Limitaciones importantes
 La carga de producto se supone uniformemente distribuida en toda la longitud. La fricción es un coeficiente global ilustrativo y la masa de banda se simplifica como dos ramales completos. No se modelan rodillos, guías, raspadores, faldones, curvas, acumulación, pérdidas localizadas, arranques bajo carga, inercias rotacionales de poleas/piñones/reductor, tensión inicial, tensión de ramal tenso y flojo, resistencia de banda/cadena, cargas de ejes/rodamientos ni capacidad térmica del motorreductor. El torque de arranque se presenta como estimación global, no como verificación de capacidad del reductor, cadena, chavetas o eje. En conveyors descendentes debe diseñarse un sistema de frenado/regeneración independiente; esta herramienta no lo dimensiona. No usar estos resultados como aprobación estructural o liberación de fabricación.
+
+## Flujo de uso: predimensionamiento y verificación
+
+La interfaz separa dos etapas:
+
+1. **Predimensionamiento sin motor:** se capturan geometría, carga, velocidad, masa lineal de banda y condiciones de operación. La aplicación calcula potencia continua estimada, potencia preliminar con factor de servicio, torque de arranque en la polea, RPM de polea y relación total requerida.
+2. **Verificación de un candidato:** después de seleccionar un motorreductor, se capturan sus RPM nominales y relación del reductor, además de las etapas externas de cadena/poleas. Se estiman velocidad real, torque disponible y margen respecto al torque requerido.
+
+En el modo de predimensionamiento se usa 1,750 rpm como **referencia provisional** para expresar la relación total requerida. No representa un motor seleccionado ni debe tomarse como dato de placa. La eficiencia global, fricción, masa de banda y factores de arranque/servicio siguen siendo estimaciones cuando no proceden de datos de diseño o fabricante. Deben identificarse y reemplazarse por valores documentados conforme avance el proyecto.
