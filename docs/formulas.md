@@ -1,55 +1,63 @@
-# Modelo matemático — versión 0.2
+# Modelo de cálculo y límites
 
-## Entradas
-Longitud L (m), inclinación θ (grados; positiva ascendente), carga máxima total de producto Mp (kg), distribuida uniformemente en toda la longitud, masa superficial de banda mA (kg/m²), ancho B (m), velocidad v (m/s), coeficiente global de resistencia μ, tiempo de aceleración ta (s), clase de carga AGMA (U, M o H), condición de arranque (vacío, con carga o ambas), diámetro de polea motriz D (m), eficiencia total η.
+## 1. Entradas del modelo actual
 
-## Fuerzas y potencia
-- Masa de producto: mp = Mp. La carga lineal equivalente se obtiene internamente como q = Mp / L.
-- Masa de banda aproximada (ida y retorno): mb = 2 mA B L.
-- Masa móvil aproximada: mm = mp + mb.
-- Fricción global: Ff = μ mm g cos(θ).
-- Gravedad del producto: Fg = mp g sin(θ).
-- Resistencia estacionaria firmada: Fs = Ff + Fg. Si Fs es negativa, el sistema tiene tendencia a acelerar por gravedad y puede requerir freno.
-- Fuerza motriz estacionaria: Fdrive = max(0, Fs).
-- Fuerza de aceleración: Facc = mm (v / ta), cuando ta > 0.
-- Fuerza de diseño de arranque: Fstart = (Fdrive + Facc) Kstart.
-- Torque de diseño en polea: T = Fstart D / 2.
-- Potencia estacionaria en polea: P = Fdrive v.
-- Potencia de motor estimada: Pmotor = P / η.
-- Factor de servicio recomendado: tabla Sumitomo según horas/día y clase de carga: U = 0.50 / 0.80 / 1.00 / 1.25; M = 0.80 / 1.00 / 1.25 / 1.50; H = 1.25 / 1.50 / 1.75 / 2.00 para 0.5 / 3 / 10 / 24 h/día. Se usa el siguiente escalón de servicio para no interpolar a la baja.\n- Potencia de selección preliminar: Psel = Pmotor × FS.
+Longitud L, ancho B, inclinación theta, carga máxima de producto Mp, masa superficial de banda mA, velocidad v, coeficiente global de resistencia mu, tiempo de aceleración ta, diámetro de polea motriz D, eficiencia global eta, horas de operación y clase de carga AGMA.
 
-La fuerza de aceleración se utiliza para estimar el torque de arranque; no se suma a la potencia continua nominal. Esta separación evita presentar la potencia de arranque como potencia continua. El modelo actual considera únicamente aceleración lineal de las masas aproximadas; no incluye inercias rotacionales, fricción estática de arranque ni curva par-velocidad del motor.
+La carga de producto se supone uniformemente distribuida. La masa de banda se aproxima con dos ramales completos (ida y retorno).
 
-## Velocidades y transmisión
-- RPM de polea requerida: np = v / (π D) × 60.
+## 2. Fuerzas y potencia continua
+
+- Masa de banda: mb = 2 * mA * B * L.
+- Masa móvil aproximada con producto: m = mb + Mp.
+- Resistencia global aproximada: Fr = mu * m * g * cos(theta).
+- Componente gravitacional del producto: Fg = Mp * g * sin(theta).
+- Fuerza resistente firmada: Fs = Fr + Fg.
+- Fuerza motriz estacionaria: Fcont = max(0, Fs).
+- Potencia continua en la polea: Ppolea = Fcont * v.
+- Potencia estimada a la entrada del tren motriz: Pmotor = Ppolea / eta.
+
+**Advertencia:** mu es un coeficiente global aproximado. No representa una propiedad universal de conveyors ni reemplaza las resistencias calculadas según el tipo de transportador. La masa del producto y de la banda por sí solas no permiten determinar la resistencia real.
+
+## 3. Factor de servicio Sumitomo
+
+El factor de servicio se toma de la tabla de recomendaciones del catálogo Hyponic (procedimiento de selección de reductores, página 2.3 y procedimiento de motorreductores, página 3.3). La aplicación usa el siguiente escalón de duración, sin interpolar a la baja:
+
+| Duración diaria | Uniforme (U) | Choque moderado (M) | Choque fuerte (H) |
+|---|---:|---:|---:|
+| 0.5 h | 0.50 | 0.80 | 1.25 |
+| 3 h | 0.80 | 1.00 | 1.50 |
+| Hasta 10 h | 1.00 | 1.25 | 1.75 |
+| 24 h | 1.25 | 1.50 | 2.00 |
+
+La potencia de selección preliminar es Psel = Pmotor * FS. Este valor es un requisito de potencia para seleccionar el reductor; **no es un tamaño de motor comercial seleccionado**.
+
+## 4. Arranque aproximado
+
+- Masa móvil en vacío: mvac = mb.
+- Fuerza de arranque en vacío: Farr,vac = mu * mb * g * cos(theta) + mb * (v / ta).
+- Fuerza de arranque con producto: Farr,carga = max(0, Fs) + m * (v / ta).
+- La condición gobernante depende de si el equipo arranca vacío, cargado o en ambas condiciones.
+- Torque aproximado de arranque en la polea: Tarr = Farr * D / 2.
+- Torque continuo requerido en polea: Tcont = Fcont * D / 2.
+
+El modelo sólo considera aceleración lineal. No incluye inercias de poleas, sprockets, rodillos, motor ni reductor; fricción estática; tensión inicial; ni curva par-velocidad o torque de arranque del motor. Por ello **no verifica todavía el arranque eléctrico ni el régimen térmico**.
+
+## 5. Velocidad y transmisión
+
+- RPM requeridas de polea: np = 60 * v / (pi * D).
 - Relación total requerida: ireq = nmotor / np.
-- Relación de cadena: ic = Zconducida / Zconductora.
-- Relación de poleas externas: ip = Dconducida / Dconductora.
-- Relación total configurada: itotal = ireductor × ic × ip.
-- RPM finales estimadas: nfinal = nmotor / itotal.
-- Velocidad real estimada: vreal = nfinal π D.
+- Relación externa por cadena: ic = Zconducida / Zconductora.
+- Relación externa por poleas: ib = Dconducida / Dconductora.
+- Sólo se utiliza una etapa externa: directa (1:1), cadena o banda/poleas.
+- La relación Hyponic requerida se obtiene dividiendo la relación total entre la relación externa.
 
-## Limitaciones importantes
-La carga máxima total de producto se captura en kg y se supone uniformemente distribuida en toda la longitud; la aplicación calcula q = Mp / L. La fricción es un coeficiente global ilustrativo y la masa de banda se simplifica como dos ramales completos. No se modelan rodillos, guías, raspadores, faldones, curvas, acumulación, pérdidas localizadas, inercias rotacionales de poleas/piñones/reductor, tensión inicial, tensión de ramal tenso y flojo, resistencia de banda/cadena, cargas de ejes/rodamientos ni capacidad térmica del motorreductor. El torque de arranque se presenta como estimación global, no como verificación de capacidad del reductor, cadena, chavetas o eje. En conveyors descendentes debe diseñarse un sistema de frenado/regeneración independiente; esta herramienta no lo dimensiona. No usar estos resultados como aprobación estructural o liberación de fabricación.
+## 6. Verificación de candidato capturado
 
-## Flujo de uso: predimensionamiento y verificación
+El torque nominal del motor se estima como Tm = 9550 * Pm / nm. El torque continuo teórico trasladado a la polea se estima con la relación total y la eficiencia global. El margen que muestra la aplicación es **margen de torque continuo**, no margen de arranque.
 
-La interfaz separa dos etapas:
+## 7. Lo que falta para una selección final real
 
-1. **Predimensionamiento sin motor:** se capturan geometría, carga máxima total de producto (kg), velocidad, masa superficial de banda (kg/m²) y condiciones de operación. La aplicación calcula potencia continua estimada, potencia preliminar con factor de servicio, torque de arranque en la polea, RPM de polea y relación total requerida.
-2. **Verificación de un candidato:** después de seleccionar un motorreductor, se capturan sus RPM nominales y relación del reductor, además de las etapas externas de cadena/poleas. Se estiman velocidad real, torque disponible y margen respecto al torque requerido.
+La aplicación aún no contiene una base completa de combinaciones comerciales Hyponic ni una verificación de las tablas de motorreductor para cada potencia, velocidad y clase AGMA. Tampoco calcula las resistencias reales específicas de cada arquitectura de conveyor, las inercias rotacionales, las cargas radiales/axiales, la capacidad térmica, el factor suplementario para arranques frecuentes con motor EP, ni la selección de freno.
 
-En el modo de predimensionamiento se usa 1,750 rpm como **referencia provisional** para expresar la relación total requerida. No representa un motor seleccionado ni debe tomarse como dato de placa. La eficiencia global, resistencia, masa de banda y clasificación AGMA dependen de datos de diseño. El factor de servicio se calcula según la tabla del catálogo Sumitomo. Deben identificarse y reemplazarse por valores documentados conforme avance el proyecto.
-
-
-## Carga de producto y masa de la banda
-
-La carga máxima de producto se captura directamente como masa total simultánea Mp en kg, suponiendo que el producto se distribuye uniformemente a lo largo del transportador. La aplicación obtiene la carga lineal equivalente con q = Mp / L. Por ejemplo, 500 kg sobre 10 m equivalen a 50 kg/m.\n\nEl proveedor puede especificar la masa superficial de la banda como \(m_A\) en kg/m². La aplicación solicita además el ancho de banda \(B\) en metros y convierte internamente a masa lineal:
-
-\[m_b=m_A B\quad[kg/m]\]
-
-Para el modelo simplificado de dos ramales (ida y retorno) a lo largo de la longitud \(L\):
-
-\[M_b=2m_A B L\quad[kg]\]
-
-Ejemplo: con \(m_A=8\ kg/m²\), \(B=0.5\ m\) y \(L=10\ m\), la masa de banda en ambos ramales es \(80\ kg\). Esta aproximación no incluye accesorios, empalmes ni elementos adicionales que deban sumarse por separado.
+Para completar una selección confiable se requiere definir el tipo de transportador y sus resistencias: por ejemplo, banda sobre cama/rodillos, banda modular, cadena, rodillos, tornillo, etc. No se deben presentar los resultados actuales como selección final del fabricante.
