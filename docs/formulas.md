@@ -1,63 +1,76 @@
 # Modelo de cálculo y límites
 
-## 1. Entradas del modelo actual
+## 1. Alcance actual
 
-Longitud L, ancho B, inclinación theta, carga máxima de producto Mp, masa superficial de banda mA, velocidad v, coeficiente global de resistencia mu, tiempo de aceleración ta, diámetro de polea motriz D, eficiencia global eta, horas de operación y clase de carga AGMA.
+Esta versión calcula un predimensionamiento simplificado de un transportador de banda. No debe interpretarse como cálculo universal para banda modular, cama deslizante, rodillos, cadena o tornillo. La resistencia real depende de la arquitectura, apoyos, guías, tensiones, accesorios y condiciones de proceso.
 
-La carga de producto se supone uniformemente distribuida. La masa de banda se aproxima con dos ramales completos (ida y retorno).
+Entradas: longitud L, ancho B, inclinación theta, carga total de producto Mp (uniformemente distribuida), masa superficial de banda mA, velocidad v, coeficiente global de resistencia mu, tiempo de aceleración ta, diámetro de polea D y eficiencia global eta.
 
-## 2. Fuerzas y potencia continua
+## 2. Fuerza y potencia continua
 
-- Masa de banda: mb = 2 * mA * B * L.
-- Masa móvil aproximada con producto: m = mb + Mp.
-- Resistencia global aproximada: Fr = mu * m * g * cos(theta).
+- Masa de banda aproximada (dos ramales): mb = 2 * mA * B * L.
+- Masa móvil aproximada: m = mb + Mp.
+- Resistencia global estimada: Fr = mu * m * g * cos(theta).
 - Componente gravitacional del producto: Fg = Mp * g * sin(theta).
 - Fuerza resistente firmada: Fs = Fr + Fg.
-- Fuerza motriz estacionaria: Fcont = max(0, Fs).
-- Potencia continua en la polea: Ppolea = Fcont * v.
-- Potencia estimada a la entrada del tren motriz: Pmotor = Ppolea / eta.
+- Fuerza motriz positiva: Fcont = max(0, Fs).
+- Potencia en polea: Ppolea = Fcont * v.
+- Potencia mecánica estimada en entrada: Pmotor = Ppolea / eta.
 
-**Advertencia:** mu es un coeficiente global aproximado. No representa una propiedad universal de conveyors ni reemplaza las resistencias calculadas según el tipo de transportador. La masa del producto y de la banda por sí solas no permiten determinar la resistencia real.
+El coeficiente mu es una entrada estimada por el usuario. No es universal ni sustituye el cálculo de resistencias propias de cada arquitectura. La masa del producto y de la banda no bastan para conocer la resistencia real.
 
-## 3. Factor de servicio Sumitomo
+## 3. Clasificación AGMA para motorreductores Hyponic (método A)
 
-El factor de servicio se toma de la tabla de recomendaciones del catálogo Hyponic (procedimiento de selección de reductores, página 2.3 y procedimiento de motorreductores, página 3.3). La aplicación usa el siguiente escalón de duración, sin interpolar a la baja:
+La aplicación asigna la clase AGMA usando la tabla de clasificación de carga del catálogo Hyponic v13, sección de motorreductores, página impresa 3.6. No multiplica la potencia del motor por un factor de servicio inventado. La clase requerida se usa para filtrar las filas de selección comercial que declaran esa clase o una superior.
 
-| Duración diaria | Uniforme (U) | Choque moderado (M) | Choque fuerte (H) |
-|---|---:|---:|---:|
-| 0.5 h | 0.50 | 0.80 | 1.25 |
-| 3 h | 0.80 | 1.00 | 1.50 |
-| Hasta 10 h | 1.00 | 1.25 | 1.75 |
-| 24 h | 1.25 | 1.50 | 2.00 |
+| Duración diaria | Carga uniforme | Choque moderado | Choque fuerte |
+|---|---|---|---|
+| Intermitente, hasta 3 h/día | Clase I | Clase I | Clase II |
+| Hasta 10 h/día | Clase I | Clase II | Clase III |
+| 24 h/día | Clase II | Clase III | Sin clasificación publicada |
 
-La potencia de selección preliminar es Psel = Pmotor * FS. Este valor es un requisito de potencia para seleccionar el reductor; **no es un tamaño de motor comercial seleccionado**.
+Para choque fuerte a 24 h/día, la aplicación bloquea la recomendación de catálogo porque la tabla no asigna clase. Debe consultarse a Sumitomo.
 
-## 4. Arranque aproximado
+## 4. Arranque
 
-- Masa móvil en vacío: mvac = mb.
-- Fuerza de arranque en vacío: Farr,vac = mu * mb * g * cos(theta) + mb * (v / ta).
-- Fuerza de arranque con producto: Farr,carga = max(0, Fs) + m * (v / ta).
-- La condición gobernante depende de si el equipo arranca vacío, cargado o en ambas condiciones.
-- Torque aproximado de arranque en la polea: Tarr = Farr * D / 2.
-- Torque continuo requerido en polea: Tcont = Fcont * D / 2.
+- Masa móvil vacía: mvac = mb.
+- Fuerza de arranque vacía: Farr,vac = mu * mb * g * cos(theta) + mb * (v / ta).
+- Fuerza de arranque cargada: Farr,carga = max(0, Fs) + m * (v / ta).
+- Se compara la condición vacía, cargada o ambas según la selección del usuario.
+- Torque aproximado de arranque en polea: Tarr = Farr * D / 2.
+- Torque continuo en polea: Tcont = Fcont * D / 2.
 
-El modelo sólo considera aceleración lineal. No incluye inercias de poleas, sprockets, rodillos, motor ni reductor; fricción estática; tensión inicial; ni curva par-velocidad o torque de arranque del motor. Por ello **no verifica todavía el arranque eléctrico ni el régimen térmico**.
+El modelo solo incluye aceleración lineal. No incluye inercias rotacionales de poleas, sprockets, rodillos, motor o reductor; fricción estática; tensión inicial; par-velocidad del motor; ni comprobación térmica. El dato de arranques por hora se captura, pero **no se usa aún para aprobar el método B de arranques frecuentes**. Para esa condición debe revisarse el procedimiento de Sumitomo, el motor EP aplicable y su rating térmico/inercia.
 
-## 5. Velocidad y transmisión
+## 5. Transmisión y par requerido en Hyponic
 
-- RPM requeridas de polea: np = 60 * v / (pi * D).
-- Relación total requerida: ireq = nmotor / np.
-- Relación externa por cadena: ic = Zconducida / Zconductora.
-- Relación externa por poleas: ib = Dconducida / Dconductora.
-- Sólo se utiliza una etapa externa: directa (1:1), cadena o banda/poleas.
-- La relación Hyponic requerida se obtiene dividiendo la relación total entre la relación externa.
+- RPM de polea: np = 60 * v / (pi * D).
+- Relación externa de cadena: ic = Zconducida / Zconductora.
+- Relación externa de poleas: ib = Dconducida / Dconductora.
+- Solo se considera una etapa externa: directa (1:1), cadena o banda/poleas.
+- RPM requeridas a la salida Hyponic: nH = np * iext.
+- Torque requerido aproximado a la salida Hyponic: TH = Tcont / (iext * eta).
 
-## 6. Verificación de candidato capturado
+La eficiencia global se usa de forma conservadora en la transferencia de torque; si se conocen eficiencias separadas de reductor y etapa externa, deben modelarse individualmente.
 
-El torque nominal del motor se estima como Tm = 9550 * Pm / nm. El torque continuo teórico trasladado a la polea se estima con la relación total y la eficiencia global. El margen que muestra la aplicación es **margen de torque continuo**, no margen de arranque.
+## 6. Coincidencias de catálogo integradas
 
-## 7. Lo que falta para una selección final real
+La base incorporada contiene únicamente una transcripción de la tabla trifásica 60 Hz, 4 polos, motor 2 HP / 1.5 kW, página impresa 3.21 del catálogo Hyponic v13. La aplicación filtra por potencia nominal calculada, clase AGMA, torque requerido y velocidad de salida, y muestra hasta cinco coincidencias.
 
-La aplicación aún no contiene una base completa de combinaciones comerciales Hyponic ni una verificación de las tablas de motorreductor para cada potencia, velocidad y clase AGMA. Tampoco calcula las resistencias reales específicas de cada arquitectura de conveyor, las inercias rotacionales, las cargas radiales/axiales, la capacidad térmica, el factor suplementario para arranques frecuentes con motor EP, ni la selección de freno.
+**No es una base completa del catálogo.** Si no hay coincidencias, no se debe elegir una fila de otra potencia ni extrapolar. La selección final también requiere comprobar montaje, orientación, eje, carga radial/axial, tensión/frecuencia, factor de servicio, opciones, temperatura, factor de aplicación y disponibilidad con Sumitomo.
 
-Para completar una selección confiable se requiere definir el tipo de transportador y sus resistencias: por ejemplo, banda sobre cama/rodillos, banda modular, cadena, rodillos, tornillo, etc. No se deben presentar los resultados actuales como selección final del fabricante.
+## 7. Verificación de un candidato
+
+El torque nominal del motor capturado se estima como Tm = 9550 * Pm / nm. El torque disponible trasladado a polea se estima usando la relación total y eficiencia. El margen mostrado es continuo; no representa margen de arranque.
+
+## 8. Limitaciones que siguen abiertas
+
+- Modelo de resistencias específico para banda modular y otras arquitecturas.
+- Inercias rotacionales, tensión inicial, resistencias localizadas y acumulación.
+- Método B para arranques frecuentes y rating térmico.
+- Cargas radiales/axiales y vida de rodamientos.
+- Comprobación de freno, retención y regeneración en transportadores descendentes.
+- Base completa de todas las potencias, relaciones y variantes Hyponic.
+- Configuración dimensional, eléctrica, montaje y número de modelo completo.
+
+El resultado es un predimensionamiento, no una aprobación de ingeniería ni liberación de fabricación.
