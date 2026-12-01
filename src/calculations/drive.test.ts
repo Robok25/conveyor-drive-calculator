@@ -1,3 +1,10 @@
-import {describe,it,expect} from 'vitest'; import {calculateDrive} from './drive';
-const base={length:5,inclineDeg:0,productLoadKgPerM:20,beltMassKgPerM:4,speedMMin:10,frictionCoefficient:0.04,accelerationSeconds:2,pulleyDiameterMm:200,efficiency:0.85,startFactor:1.3,serviceFactor:1.2,motorRpm:1750};
-describe('calculateDrive',()=>{it('returns positive power and reduction for valid input',()=>{const r=calculateDrive(base);expect(r.selectedPowerKw).toBeGreaterThan(0);expect(r.reductionRatio).toBeGreaterThan(0);});it('has zero gravity force on level conveyor',()=>expect(calculateDrive(base).gravityForceN).toBeCloseTo(0));});
+import {describe,it,expect} from 'vitest';
+import {calculateDrive,validateInput} from './drive';
+import {DEFAULT_INPUT} from '../types';
+describe('drive model',()=>{
+ it('calculates a positive drive estimate for normal operation',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.selectedMotorPowerKw).toBeGreaterThan(0);expect(r.requiredTotalRatio).toBeGreaterThan(0);});
+ it('reports zero gravity component on level conveyors',()=>expect(calculateDrive(DEFAULT_INPUT).gravityForceN).toBeCloseTo(0));
+ it('detects downhill braking force when gravity exceeds friction',()=>{const r=calculateDrive({...DEFAULT_INPUT,inclineDeg:-20,frictionCoefficient:0.01});expect(r.brakingForceN).toBeGreaterThan(0);});
+ it('calculates external transmission ratios',()=>{const r=calculateDrive({...DEFAULT_INPUT,driveSprocketTeeth:15,drivenSprocketTeeth:30,drivePulleyMm:100,drivenPulleyMm:200});expect(r.actualTotalRatio).toBeCloseTo(100);});
+ it('validates impossible efficiency',()=>expect(validateInput({...DEFAULT_INPUT,efficiency:1.2}).length).toBeGreaterThan(0));
+});

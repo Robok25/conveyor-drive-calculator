@@ -1,18 +1,19 @@
 # Conveyor Drive Calculator
 
-Calculadora web para el predimensionamiento de motorización y transmisión de conveyors industriales.
+Aplicación web de predimensionamiento para motorización y transmisión de transportadores industriales.
 
-## Funciones de esta primera versión
-- Captura de geometría y condiciones de operación en unidades métricas.
-- Estimación de masa móvil, fuerzas, potencia, torque, velocidad de polea y relación de reducción.
-- Actualización de resultados en tiempo real.
-- Exportación de resultados a Excel.
-- Prueba unitaria inicial del motor de cálculo.
+## Disponible en esta versión
+- Captura por secciones: transportador, resistencias/arranque y transmisión.
+- Cálculo estimado de masas, fuerzas de fricción/gravedad, aceleración, torque y potencia continua.
+- Cálculo de relación requerida y relación real configurada (reductor + cadena + poleas externas).
+- Comparación de velocidad real contra velocidad objetivo.
+- Guardado automático local en el navegador.
+- Exportación de resultados y entradas a Excel.
+- Validación de entradas y pruebas unitarias.
 
-## Tecnologías
-React, TypeScript, Vite, Vitest y ExcelJS.
+## Ejecutar
+Requiere Node.js 20 o superior.
 
-## Ejecutar localmente
 ```bash
 npm install
 npm run dev
@@ -20,5 +21,8 @@ npm test
 npm run build
 ```
 
-## Alcance y advertencia
-Esta versión es una base de predimensionamiento, no una herramienta de liberación de diseño. Las ecuaciones y supuestos están descritos en [docs/formulas.md](docs/formulas.md); las fuentes iniciales se listan en [docs/references.md](docs/references.md). La selección final requiere validar el modelo con documentación de fabricantes y considerar tensiones, inercias, pérdidas localizadas, arranque, cargas de ejes y rodamientos, ciclo de trabajo y factores de servicio.
+## Publicación
+El repositorio incluye un workflow de GitHub Actions para compilar y publicar en GitHub Pages al hacer push a main. En GitHub, entra a Settings → Pages y selecciona **GitHub Actions** como Build and deployment source si aún no está configurado.
+
+## Advertencia de ingeniería
+Este modelo es una herramienta de predimensionamiento. No sustituye cálculo detallado ni selección del fabricante. Consulta [docs/formulas.md](docs/formulas.md) y [docs/references.md](docs/references.md). No modela tensiones de banda/cadena, inercias rotacionales, resistencias localizadas, cargas de ejes/rodamientos, capacidad térmica ni frenos. Valida siempre los datos con documentación técnica y condiciones reales del equipo.
