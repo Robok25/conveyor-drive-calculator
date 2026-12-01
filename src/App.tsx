@@ -11,7 +11,7 @@ const mainFields:Field[]=[
  {key:'length',label:'Longitud del transportador',unit:'m',step:'0.1'},
  {key:'widthM',label:'Ancho de banda',unit:'m',step:'0.01',help:'Ancho total de la banda.'},
  {key:'speedMMin',label:'Velocidad de banda',unit:'m/min',step:'0.1'},
- {key:'productLoadKgPerM',label:'Carga de producto',unit:'kg/m',step:'0.1',help:'Carga distribuida sobre el transportador.'},
+ {key:'productLoadTotalKg',label:'Carga máxima total de producto',unit:'kg',step:'1',help:'Peso máximo de producto que estará simultáneamente sobre el transportador, distribuido uniformemente en toda su longitud.'},
  {key:'beltSurfaceMassKgPerM2',label:'Masa superficial de banda',unit:'kg/m²',step:'0.01',help:'Captura el valor tal como aparece en la ficha técnica del proveedor.'},
  {key:'pulleyDiameterMm',label:'Diámetro de polea motriz',unit:'mm',step:'1'},
  {key:'inclineDeg',label:'Inclinación',unit:'°',step:'0.1',help:'Positiva para subida y negativa para bajada.'}
@@ -33,7 +33,7 @@ const candidateFields:Field[]=[
 ];
 function readSaved():ConveyorInput{
  try{const raw=localStorage.getItem('cdc-input-v3')||localStorage.getItem('cdc-input-v2');if(!raw)return DEFAULT_INPUT;
- const old=JSON.parse(raw);if(old.beltMassKgPerM!==undefined&&old.beltSurfaceMassKgPerM2===undefined){const width=old.widthM||0.6;old.beltSurfaceMassKgPerM2=Number(old.beltMassKgPerM)/width;}
+ const old=JSON.parse(raw);if(old.productLoadKgPerM!==undefined&&old.productLoadTotalKg===undefined){old.productLoadTotalKg=Number(old.productLoadKgPerM)*(Number(old.length)||DEFAULT_INPUT.length);delete old.productLoadKgPerM;}if(old.beltMassKgPerM!==undefined&&old.beltSurfaceMassKgPerM2===undefined){const width=old.widthM||0.6;old.beltSurfaceMassKgPerM2=Number(old.beltMassKgPerM)/width;}
  return {...DEFAULT_INPUT,...old};}catch{return DEFAULT_INPUT;}
 }
 export default function App(){
@@ -54,7 +54,7 @@ export default function App(){
    <div className="cardtitle"><div><span className="kicker">{mode==='sizing'?'DATOS DE DISEÑO':'DATOS DE CATÁLOGO'}</span><h3>{mode==='sizing'?'Predimensionar conveyor':'Verificar motorreductor'}</h3><p>{mode==='sizing'?'Completa los datos principales del transportador.':'Captura los datos del motorreductor que deseas comprobar.'}</p></div><span className="stepcount">{mode==='sizing'?(step===0?'1 / 2':'2 / 2'):'2A'}</span></div>
    {mode==='sizing'&&<div className="progress"><i className={step===0?'on':'done'}></i><i className={step===1?'on':''}></i></div>}
    <div className="fieldgrid">{visibleFields.map(f=><label className="field" key={f.key}><span>{f.label}</span><div className="control"><input type="number" min={f.key==='inclineDeg'?'-89.9':'0'} step={f.step} value={x[f.key]} onChange={e=>update(f.key,e.target.value)}/><em>{f.unit}</em></div>{f.help&&<small>{f.help}</small>}</label>)}</div>
-   {mode==='sizing'&&step===0&&<div className="conversion"><div className="conversionicon"><Info size={16}/></div><div><b>Conversión automática de masa de banda</b><p>{fmt(x.beltSurfaceMassKgPerM2)} kg/m² × {fmt(x.widthM,3)} m = <strong>{fmt(massLinear)} kg/m</strong></p></div></div>}
+   {mode==='sizing'&&step===0&&<div className="conversion"><div className="conversionicon"><Info size={16}/></div><div><b>Conversión automática de cargas</b><p>Producto: {fmt(x.productLoadTotalKg)} kg ÷ {fmt(x.length)} m = <strong>{fmt(x.length>0?x.productLoadTotalKg/x.length:0)} kg/m</strong></p><p>Banda: {fmt(x.beltSurfaceMassKgPerM2)} kg/m² × {fmt(x.widthM,3)} m = <strong>{fmt(massLinear)} kg/m</strong></p></div></div>}
    {mode==='sizing'&&step===1&&<div className="estimateinfo"><Info size={16}/><span>Estos valores son estimaciones iniciales. Sustitúyelos por datos de ingeniería o del fabricante cuando estén disponibles.</span></div>}
    {mode==='verification'&&<div className="estimateinfo"><Info size={16}/><span>Los datos de transmisión externa se consideran 1:1 si los piñones y poleas conductora/conducida tienen el mismo tamaño.</span></div>}
    {errors.length>0&&<div className="errorbox">{errors.map(e=><p key={e}>{e}</p>)}</div>}
