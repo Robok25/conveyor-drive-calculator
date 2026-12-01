@@ -25,6 +25,7 @@ const operationFields:Field[]=[
  {key:'efficiency',label:'Eficiencia global',unit:'0–1',step:'0.01',help:'Estimación preliminar hasta disponer de datos del fabricante.'}
 ];
 const candidateFields:Field[]=[
+ {key:'motorRatedPowerKw',label:'Potencia nominal del motor',unit:'kW',step:'0.01'},
  {key:'motorRpm',label:'RPM nominales del motor',unit:'rpm',step:'1'},
  {key:'gearboxRatio',label:'Relación del reductor',unit:':1',step:'0.1'},
  {key:'driveSprocketTeeth',label:'Dientes del piñón conductor',unit:'dientes',step:'1'},
@@ -64,7 +65,7 @@ export default function App(){
    <div className="formfooter">{mode==='sizing'?<>{step===1&&<button className="backbutton" onClick={()=>setStep(0)}><ArrowLeft size={16}/> Atrás</button>}<button className="nextbutton" onClick={()=>setStep(step===0?1:0)}>{step===0?'Condiciones de operación':'Volver a datos principales'} <ArrowRight size={16}/></button></>:<button className="backbutton" onClick={()=>setMode('sizing')}><ArrowLeft size={16}/> Volver al predimensionamiento</button>}</div>
   </section>
   <section className="resultcard"><div className="resulthead"><div><span className="kicker">RESULTADO PRELIMINAR</span><h3>{mode==='sizing'?'Requerimientos del accionamiento':'Evaluación del candidato'}</h3></div><span className="livepill"><i/> ACTUALIZADO</span></div>
-   <div className="powerbox"><div className="powerlabel"><Zap size={16}/> Potencia sugerida</div><div className="powervalue">{fmt(r.selectedMotorPowerKw)} <small>kW</small></div><div className="powerhp">{fmt(r.selectedMotorPowerKw*1.341)} HP · selección preliminar</div></div>
+   <div className="powerbox"><div className="powerlabel"><Zap size={16}/> Potencia sugerida</div><div className="powervalue">{fmt(r.selectedMotorPowerKw)} <small>kW</small></div><div className="powerhp">{fmt(r.selectionPowerKw*1.341)} HP · no equivale a un motor comercial seleccionado</div></div>
    <div className="resultgrid">{metrics.map(([label,value,unit],i)=><article className={i===1?'highlight':''} key={label}><span>{label}</span><b>{fmt(value)} <small>{unit}</small></b></article>)}</div>
    {mode==='verification'&&<div className="verification"><div><span>Velocidad real estimada</span><b>{fmt(r.actualBeltSpeedMMin)} m/min</b></div><div><span>Torque disponible estimado</span><b>{fmt(r.availablePulleyTorqueNm)} N·m</b></div><div><span>Margen de torque</span><b>{fmt(r.torqueMarginPercent)} %</b></div><div><span>Error de velocidad</span><b>{fmt(r.speedErrorPercent)} %</b></div></div>}
    <button className="detailtoggle" onClick={()=>setShowDetails(!showDetails)}><span><Settings2 size={16}/> {showDetails?'Ocultar':'Ver'} desglose técnico</span><span>{showDetails?'−':'+'}</span></button>
