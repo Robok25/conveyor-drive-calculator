@@ -1,11 +1,6 @@
 import type {ConveyorInput,DriveResults} from '../types';
 const G=9.80665;
-export function recommendedServiceFactor(hoursPerDay:number,loadClass:ConveyorInput['agmaLoadClass']):number {
- const row=hoursPerDay<=0.5?0:hoursPerDay<=3?1:hoursPerDay<=10?2:3;
- const table={uniform:[0.5,0.8,1.0,1.25],moderate:[0.8,1.0,1.25,1.5],heavy:[1.25,1.5,1.75,2.0]} as const;
- return table[loadClass][row];
-}
-export function calculateDrive(x:ConveyorInput):DriveResults {
+export function requiredAgmaClass(hoursPerDay:number,loadClass:ConveyorInput['agmaLoadClass']):'I'|'II'|'III'|null {\n if(hoursPerDay<=3) return loadClass==='heavy'?'II':'I';\n if(hoursPerDay<=10) return loadClass==='uniform'?'I':loadClass==='moderate'?'II':'III';\n return loadClass==='uniform'?'II':loadClass==='moderate'?'III':null;\n}\nexport function calculateDrive(x:ConveyorInput):DriveResults {
  const L=Math.max(0,x.length),theta=x.inclineDeg*Math.PI/180,v=Math.max(0,x.speedMMin)/60;
  const productMassKg=x.productLoadTotalKg;
  const beltLinearMassKgPerM=x.beltSurfaceMassKgPerM2*x.widthM;
@@ -28,14 +23,14 @@ export function calculateDrive(x:ConveyorInput):DriveResults {
  const requiredTotalRatio=pulleyRpmRequired>0?x.motorRpm/pulleyRpmRequired:0,pulleyTorqueNm=startDesignForceN*radius;
  const emptyStartTorqueNm=emptyStartForceN*radius,loadedStartTorqueNm=loadedStartForceN*radius,governingStartTorqueNm=governingStartForceN*radius;
  const steadyPulleyTorqueNm=drivingForceN*radius;
- const requiredServiceFactor=recommendedServiceFactor(x.hoursPerDay,x.agmaLoadClass);
+ const requiredAgmaClass=requiredAgmaClass(x.hoursPerDay,x.agmaLoadClass) ?? 'III';
  const steadyPowerKw=drivingForceN*v/1000,motorPowerKw=x.efficiency>0?steadyPowerKw/x.efficiency:0,selectedMotorPowerKw=motorPowerKw*requiredServiceFactor;
  const selectionPowerKw=selectedMotorPowerKw;
  const motorTorqueNm=x.motorRpm>0?9550*x.motorRatedPowerKw/x.motorRpm:0,requiredOutputTorqueNm=steadyPulleyTorqueNm;
  const availablePulleyTorqueNm=motorTorqueNm*actualTotalRatio*x.efficiency;
  const torqueMarginPercent=requiredOutputTorqueNm>0?(availablePulleyTorqueNm/requiredOutputTorqueNm-1)*100:0;
  const speedErrorPercent=x.speedMMin>0?(actualBeltSpeedMMin-x.speedMMin)/x.speedMMin*100:0;
- return {productMassKg,beltMassKg,movingMassKg,frictionForceN,gravityForceN,signedSteadyForceN,drivingForceN,brakingForceN,accelerationForceN,startDesignForceN,emptyStartForceN,loadedStartForceN,governingStartForceN,emptyStartTorqueNm,loadedStartTorqueNm,governingStartTorqueNm,requiredServiceFactor,selectionPowerKw,pulleyRpmRequired,gearboxOutputRpm,finalPulleyRpm,actualBeltSpeedMMin,requiredTotalRatio,actualTotalRatio,chainRatio,pulleyRatio,pulleyTorqueNm,steadyPulleyTorqueNm,steadyPowerKw,motorPowerKw,selectedMotorPowerKw,motorTorqueNm,requiredOutputTorqueNm,availablePulleyTorqueNm,torqueMarginPercent,speedErrorPercent};
+ return {productMassKg,beltMassKg,movingMassKg,frictionForceN,gravityForceN,signedSteadyForceN,drivingForceN,brakingForceN,accelerationForceN,startDesignForceN,emptyStartForceN,loadedStartForceN,governingStartForceN,emptyStartTorqueNm,loadedStartTorqueNm,governingStartTorqueNm,requiredAgmaClass,requiredGearboxTorqueNm,pulleyRpmRequired,gearboxOutputRpm,finalPulleyRpm,actualBeltSpeedMMin,requiredTotalRatio,actualTotalRatio,chainRatio,pulleyRatio,pulleyTorqueNm,steadyPulleyTorqueNm,steadyPowerKw,motorPowerKw,selectedMotorPowerKw,motorTorqueNm,requiredOutputTorqueNm,availablePulleyTorqueNm,torqueMarginPercent,speedErrorPercent};
 }
 export function validateInput(x:ConveyorInput):string[]{
  const errors:string[]=[];
