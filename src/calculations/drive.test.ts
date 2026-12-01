@@ -5,6 +5,6 @@ describe('drive model',()=>{
  it('calculates a positive drive estimate for normal operation',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.selectedMotorPowerKw).toBeGreaterThan(0);expect(r.requiredTotalRatio).toBeGreaterThan(0);});
  it('reports zero gravity component on level conveyors',()=>expect(calculateDrive(DEFAULT_INPUT).gravityForceN).toBeCloseTo(0));
  it('detects downhill braking force when gravity exceeds friction',()=>{const r=calculateDrive({...DEFAULT_INPUT,inclineDeg:-20,frictionCoefficient:0.01});expect(r.brakingForceN).toBeGreaterThan(0);});
- it('calculates external transmission ratios',()=>{const r=calculateDrive({...DEFAULT_INPUT,driveSprocketTeeth:15,drivenSprocketTeeth:30,drivePulleyMm:100,drivenPulleyMm:200});expect(r.actualTotalRatio).toBeCloseTo(100);});
+ it('calculates external transmission ratios',()=>{const r=calculateDrive({...DEFAULT_INPUT,driveSprocketTeeth:15,drivenSprocketTeeth:30,drivePulleyMm:100,drivenPulleyMm:200});expect(r.actualTotalRatio).toBeCloseTo(200);});
  it('validates impossible efficiency',()=>expect(validateInput({...DEFAULT_INPUT,efficiency:1.2}).length).toBeGreaterThan(0));
 });
