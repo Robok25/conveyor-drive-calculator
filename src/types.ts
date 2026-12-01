@@ -1,5 +1,5 @@
 export type ConveyorInput = {
-  length: number; widthM: number; inclineDeg: number; productLoadKgPerM: number;
+  length: number; widthM: number; inclineDeg: number; productLoadTotalKg: number;
   beltSurfaceMassKgPerM2: number; speedMMin: number; frictionCoefficient: number;
   accelerationSeconds: number; pulleyDiameterMm: number; efficiency: number;
   startFactor: number; serviceFactor: number; motorRpm: number; gearboxRatio: number;
@@ -16,7 +16,7 @@ export type DriveResults = {
   availablePulleyTorqueNm:number; torqueMarginPercent:number; speedErrorPercent:number;
 };
 export const DEFAULT_INPUT:ConveyorInput={
- length:5,widthM:0.6,inclineDeg:0,productLoadKgPerM:20,beltSurfaceMassKgPerM2:6.67,speedMMin:10,
+ length:5,widthM:0.6,inclineDeg:0,productLoadTotalKg:100,beltSurfaceMassKgPerM2:6.67,speedMMin:10,
  frictionCoefficient:0.04,accelerationSeconds:2,pulleyDiameterMm:200,efficiency:0.85,
  startFactor:1.3,serviceFactor:1.2,motorRpm:1750,gearboxRatio:50,
  driveSprocketTeeth:15,drivenSprocketTeeth:15,drivePulleyMm:100,drivenPulleyMm:100
