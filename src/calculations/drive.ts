@@ -2,7 +2,7 @@ import type { ConveyorInput, DriveResults, RequiredAgmaClass } from '../types';
 const G = 9.80665;
 
 /** Sumitomo Hyponic catalog v13, gearmotor Method A AGMA classification table. */
-export function requiredAgmaClass(hoursPerDay:number, loadClass:ConveyorInput['agmaLoadClass']):RequiredAgmaClass {
+export function getRequiredAgmaClass(hoursPerDay:number, loadClass:ConveyorInput['agmaLoadClass']):RequiredAgmaClass {
   if (hoursPerDay <= 3) return loadClass === 'heavy' ? 'II' : 'I';
   if (hoursPerDay <= 10) return loadClass === 'uniform' ? 'I' : loadClass === 'moderate' ? 'II' : 'III';
   return loadClass === 'uniform' ? 'II' : loadClass === 'moderate' ? 'III' : 'not-rated';
@@ -41,7 +41,7 @@ export function calculateDrive(x:ConveyorInput):DriveResults {
   const steadyPowerKw=drivingForceN*v/1000;
   const motorPowerKw=x.efficiency>0?steadyPowerKw/x.efficiency:0;
   const selectedMotorPowerKw=motorPowerKw;
-  const requiredAgmaClass=requiredAgmaClass(x.hoursPerDay,x.agmaLoadClass);
+  const requiredAgmaClass=getRequiredAgmaClass(x.hoursPerDay,x.agmaLoadClass);
   const requiredGearboxTorqueNm=externalRatio>0&&x.efficiency>0?steadyPulleyTorqueNm/(externalRatio*x.efficiency):0;
   const motorTorqueNm=x.motorRpm>0?9550*x.motorRatedPowerKw/x.motorRpm:0;
   const requiredOutputTorqueNm=steadyPulleyTorqueNm;
