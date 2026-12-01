@@ -1,6 +1,6 @@
 import type {ConveyorInput,DriveResults} from '../types';
 const G=9.80665;
-export function requiredAgmaClass(hoursPerDay:number,loadClass:ConveyorInput['agmaLoadClass']):'I'|'II'|'III'|null {\n if(hoursPerDay<=3) return loadClass==='heavy'?'II':'I';\n if(hoursPerDay<=10) return loadClass==='uniform'?'I':loadClass==='moderate'?'II':'III';\n return loadClass==='uniform'?'II':loadClass==='moderate'?'III':null;\n}\nexport function calculateDrive(x:ConveyorInput):DriveResults {
+export function requiredAgmaClass(hoursPerDay:number,loadClass:ConveyorInput['agmaLoadClass']):'I'|'II'|'III'|'not-rated' {\n if(hoursPerDay<=3) return loadClass==='heavy'?'II':'I';\n if(hoursPerDay<=10) return loadClass==='uniform'?'I':loadClass==='moderate'?'II':'III';\n return loadClass==='uniform'?'II':loadClass==='moderate'?'III':'not-rated';\n}\nexport function calculateDrive(x:ConveyorInput):DriveResults {
  const L=Math.max(0,x.length),theta=x.inclineDeg*Math.PI/180,v=Math.max(0,x.speedMMin)/60;
  const productMassKg=x.productLoadTotalKg;
  const beltLinearMassKgPerM=x.beltSurfaceMassKgPerM2*x.widthM;
@@ -23,7 +23,7 @@ export function requiredAgmaClass(hoursPerDay:number,loadClass:ConveyorInput['ag
  const requiredTotalRatio=pulleyRpmRequired>0?x.motorRpm/pulleyRpmRequired:0,pulleyTorqueNm=startDesignForceN*radius;
  const emptyStartTorqueNm=emptyStartForceN*radius,loadedStartTorqueNm=loadedStartForceN*radius,governingStartTorqueNm=governingStartForceN*radius;
  const steadyPulleyTorqueNm=drivingForceN*radius;
- const requiredAgmaClass=requiredAgmaClass(x.hoursPerDay,x.agmaLoadClass) ?? 'III';
+ const requiredAgmaClass=requiredAgmaClass(x.hoursPerDay,x.agmaLoadClass);
  const steadyPowerKw=drivingForceN*v/1000,motorPowerKw=x.efficiency>0?steadyPowerKw/x.efficiency:0,selectedMotorPowerKw=motorPowerKw*requiredServiceFactor;
  const selectionPowerKw=selectedMotorPowerKw;
  const motorTorqueNm=x.motorRpm>0?9550*x.motorRatedPowerKw/x.motorRpm:0,requiredOutputTorqueNm=steadyPulleyTorqueNm;
