@@ -40,3 +40,16 @@ La interfaz separa dos etapas:
 2. **Verificación de un candidato:** después de seleccionar un motorreductor, se capturan sus RPM nominales y relación del reductor, además de las etapas externas de cadena/poleas. Se estiman velocidad real, torque disponible y margen respecto al torque requerido.
 
 En el modo de predimensionamiento se usa 1,750 rpm como **referencia provisional** para expresar la relación total requerida. No representa un motor seleccionado ni debe tomarse como dato de placa. La eficiencia global, fricción, masa de banda y factores de arranque/servicio siguen siendo estimaciones cuando no proceden de datos de diseño o fabricante. Deben identificarse y reemplazarse por valores documentados conforme avance el proyecto.
+
+
+## Masa de la banda a partir de ficha técnica (kg/m²)
+
+El proveedor puede especificar la masa superficial de la banda como \(m_A\) en kg/m². La aplicación solicita además el ancho de banda \(B\) en metros y convierte internamente a masa lineal:
+
+\[m_b=m_A B\quad[kg/m]\]
+
+Para el modelo simplificado de dos ramales (ida y retorno) a lo largo de la longitud \(L\):
+
+\[M_b=2m_A B L\quad[kg]\]
+
+Ejemplo: con \(m_A=8\ kg/m²\), \(B=0.5\ m\) y \(L=10\ m\), la masa de banda en ambos ramales es \(80\ kg\). Esta aproximación no incluye accesorios, empalmes ni elementos adicionales que deban sumarse por separado.
