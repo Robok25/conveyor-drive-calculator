@@ -69,10 +69,15 @@ El motor comercial sugerido es el siguiente escalón de esta serie: 0.25, 0.33, 
 
 El factor de servicio se captura directamente como en la hoja base. La pestaña Tablas de Referencia contiene criterios orientativos para elegirlo según horas/día, tipo de carga y frecuencia de arranques. No se infiere automáticamente porque esos rangos requieren criterio de aplicación.
 
-## 6. Coincidencias Sumitomo Hyponic
-La app compara el cálculo con la tabla Hyponic transcrita en el código. Filtra por potencia nominal suficiente, torque de salida igual o superior al torque de diseño, factor de servicio de catálogo igual o superior al solicitado, velocidad de salida que permita una velocidad de banda dentro de ±10%, y entrada 60 Hz / 4 polos / aproximadamente 1750 rpm.
+## 6. Recomendación genérica de motor y reductor
+La aplicación no selecciona un modelo propietario ni consulta un catálogo específico. Entrega los requerimientos mínimos para buscar un equipo equivalente con cualquier fabricante:
 
-La base comercial integrada todavía es parcial: únicamente la tabla de motor 2 HP / 1.5 kW, 60 Hz, página impresa 3.21 del catálogo Hyponic v13. No se inventa una coincidencia si los requisitos superan esa cobertura. Deben verificarse montaje, posición, tipo/diámetro de flecha, cargas radiales/axiales, tensión, temperatura y disponibilidad.
+- Motor: potencia comercial recomendada igual o superior a la potencia de diseño calculada.
+- Reductor: relación comercial cercana a la relación teórica, considerando la relación de transmisión externa.
+- Velocidad: RPM de salida requeridas y velocidad real estimada con la relación sugerida.
+- Torque: torque nominal requerido a la salida y torque de diseño con el factor de servicio aplicado.
+
+Al comparar opciones comerciales, elegir una unidad cuya potencia y torque nominales sean iguales o superiores a los requeridos, y cuya velocidad de salida produzca la velocidad de banda aceptable. Confirmar factor de servicio declarado por el fabricante, capacidad térmica, tipo de servicio, posición de montaje, diámetro/tipo de flecha, cargas radiales y axiales, lubricación y condiciones de arranque. La aplicación no asigna una marca ni inventa un modelo comercial.
 
 ## 7. Límites
 Este módulo es específico del modelo simplificado de banda modular descrito en la hoja. No es válido automáticamente para bandas transportadoras convencionales, rodillos, cadenas, tornillos u otras arquitecturas.
