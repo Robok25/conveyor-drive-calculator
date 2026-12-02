@@ -1,12 +1,53 @@
 import type{ConveyorInput,DriveResults}from'../types';
-export async function exportExcel(x:ConveyorInput,r:DriveResults){
- const ExcelJS=(await import('exceljs')).default;
- const wb=new ExcelJS.Workbook();wb.creator='Conveyor Drive Calculator';wb.subject='Predimensionamiento de accionamiento';const ws=wb.addWorksheet('Resultados');
- ws.columns=[{header:'Parámetro',key:'p',width:39},{header:'Valor',key:'v',width:20},{header:'Unidad',key:'u',width:16}];
- const rows:[string,string|number,string][]=[
- ['Fabricante / familia de reductor','Sumitomo Hyponic','—'],['Configuración de transmisión externa',x.externalTransmissionType,'—'],['Longitud',x.length,'m'],['Inclinación',x.inclineDeg,'°'],['Carga máxima total de producto',x.productLoadTotalKg,'kg'],['Carga lineal equivalente de producto',x.length>0?x.productLoadTotalKg/x.length:0,'kg/m'],['Ancho de banda',x.widthM,'m'],['Masa superficial de banda',x.beltSurfaceMassKgPerM2,'kg/m²'],['Masa lineal equivalente de banda',x.beltSurfaceMassKgPerM2*x.widthM,'kg/m'],['Velocidad objetivo',x.speedMMin,'m/min'],['Coeficiente de fricción',x.frictionCoefficient,'—'],['Tiempo de aceleración',x.accelerationSeconds,'s'],['Diámetro polea motriz',x.pulleyDiameterMm,'mm'],['Eficiencia total',x.efficiency,'—'],['Condición de arranque',x.startLoadMode,'—'],['Arranques por hora',x.startsPerHour,'arranques/h'],['Horas de operación al día',x.hoursPerDay,'h/día'],['Clase de carga AGMA',x.agmaLoadClass,'—'],['Clase AGMA requerida por método A',r.requiredAgmaClass,'—'],['Torque requerido en salida del reductor',r.requiredGearboxTorqueNm,'N·m'],['RPM motor',x.motorRpm,'rpm'],['Relación reductor',x.gearboxRatio,':1'],['Relación etapa de cadena',r.chainRatio,':1'],['Relación etapa de banda/poleas',r.pulleyRatio,':1'],
- ['Masa de producto',r.productMassKg,'kg'],['Masa de banda ida y retorno',r.beltMassKg,'kg'],['Masa móvil total estimada',r.movingMassKg,'kg'],['Fuerza de fricción',r.frictionForceN,'N'],['Componente gravitacional',r.gravityForceN,'N'],['Fuerza estacionaria firmada',r.signedSteadyForceN,'N'],['Fuerza de aceleración',r.accelerationForceN,'N'],['Fuerza de arranque en vacío',r.emptyStartForceN,'N'],['Fuerza de arranque con carga',r.loadedStartForceN,'N'],['Fuerza de arranque gobernante',r.governingStartForceN,'N'],['Torque de arranque en vacío',r.emptyStartTorqueNm,'N·m'],['Torque de arranque con carga',r.loadedStartTorqueNm,'N·m'],['Torque de arranque gobernante',r.governingStartTorqueNm,'N·m'],['Torque requerido de arranque en polea',r.pulleyTorqueNm,'N·m'],['Torque continuo requerido en polea',r.steadyPulleyTorqueNm,'N·m'],['Potencia estacionaria',r.steadyPowerKw,'kW'],['Potencia de motor estimada',r.motorPowerKw,'kW'],['Potencia nominal del motor candidato',x.motorRatedPowerKw,'kW'],['Torque nominal calculado del motor candidato',r.motorTorqueNm,'N·m'],['Relación total requerida',r.requiredTotalRatio,':1'],['Relación total configurada',r.actualTotalRatio,':1'],['RPM final de polea',r.finalPulleyRpm,'rpm'],['Velocidad real estimada',r.actualBeltSpeedMMin,'m/min'],['Desviación de velocidad',r.speedErrorPercent,'%'],['Torque disponible estimado en polea',r.availablePulleyTorqueNm,'N·m'],['Margen de torque continuo estimado',r.torqueMarginPercent,'%']
- ];ws.addRows(rows);ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF173B75'}};ws.views=[{state:'frozen',ySplit:1}];ws.autoFilter='A1:C1';
- const note=wb.addWorksheet('Notas');note.addRows([['ADVERTENCIA DE INGENIERÍA'],['Modelo simplificado para predimensionamiento. No sustituye diseño ni selección final del fabricante.'],['La selección Hyponic integrada es solo una transcripción parcial de la tabla trifásica 60 Hz de 2 HP / 1.5 kW (página 3.21). No cubre todas las potencias ni sustituye el catálogo completo.'],['La clasificación AGMA usa el método A. Los arranques frecuentes requieren revisar método B y rating térmico del motor; no se calculan aún. El arranque modelado solo considera aceleración lineal. Tampoco incluye inercias rotacionales, cargas de eje/rodamientos, pérdidas localizadas o capacidad térmica del reductor.'],['Validar los factores y parámetros con documentación del fabricante y condiciones reales.']]);note.getColumn(1).width=115;
+import type{HyponicRecommendation}from'../calculations/hyponicSelection';
+export async function exportExcel(x:ConveyorInput,r:DriveResults,recommendations:HyponicRecommendation[]=[]){
+ const ExcelJS=(await import('exceljs')).default;const wb=new ExcelJS.Workbook();wb.creator='Conveyor Drive Calculator';wb.subject='Dimensionamiento de motorreductor para banda modular';
+ const ws=wb.addWorksheet('Calculadora');ws.columns=[{header:'Parámetro',key:'p',width:43},{header:'Valor',key:'v',width:22},{header:'Unidad',key:'u',width:18},{header:'Criterio',key:'n',width:62}];
+ const rows=[
+ ['Largo entre centros',x.length,'m','Distancia entre eje motriz y eje conducido'],
+ ['Ancho útil de banda',x.widthM,'m','Ancho total de banda modular'],
+ ['Peso máximo de producto encima',x.productLoadTotalKg,'kg','Carga total simultánea sobre el transportador'],
+ ['Peso unitario de banda modular',x.beltSurfaceMassKgPerM2,'kg/m²','Dato de catálogo de banda'],
+ ['Velocidad lineal deseada',x.speedMMin,'m/min','Velocidad de transporte del producto'],
+ ['Ángulo de inclinación',x.inclineDeg,'grados','Positivo hacia arriba; negativo hacia abajo'],
+ ['Número de dientes sprocket motriz',x.sprocketTeeth,'dientes','Catarina montada en flecha motriz'],
+ ['Paso de banda / sprocket',x.beltPitchMm,'mm','Paso nominal de la banda modular'],
+ ['Coeficiente de fricción banda / guía',x.frictionCoefficient,'—','Coeficiente global estimado'],
+ ['Velocidad nominal del motor',x.motorRpm,'rpm','Velocidad nominal del motor eléctrico'],
+ ['Relación externa por cadena / sprockets',x.externalRatio,':1','1:1 para conexión directa'],
+ ['Eficiencia del reductor',x.reducerEfficiency,'—','Eficiencia dinámica de catálogo'],
+ ['Eficiencia mecánica transmisión / chumaceras',x.mechanicalEfficiency,'—','Eficiencia de etapa externa y apoyos'],
+ ['Factor de servicio requerido',x.serviceFactor,'—','Aplicado a torque y potencia según la hoja base'],
+ ['Diámetro de paso sprocket',r.sprocketPitchDiameterM*1000,'mm','Paso / [sen(180° / número de dientes)]'],
+ ['Velocidad lineal',r.beltSpeedMps,'m/s','m/min / 60'],
+ ['RPM flecha conveyor',r.conveyorRpm,'rpm','Velocidad lineal / circunferencia del sprocket'],
+ ['RPM salida requerida reductor',r.requiredGearboxOutputRpm,'rpm','RPM conveyor × relación externa'],
+ ['Relación teórica reductor',r.theoreticalGearRatio,':1','RPM motor / RPM salida requerida'],
+ ['Relación comercial estándar sugerida',r.suggestedCommercialRatio,':1','Relación estándar más cercana'],
+ ['RPM salida con relación sugerida',r.actualGearboxOutputRpm,'rpm','RPM motor / relación comercial'],
+ ['Velocidad real banda',r.actualBeltSpeedMMin,'m/min','RPM salida / relación externa × circunferencia sprocket'],
+ ['Área banda ida + retorno',r.beltAreaM2,'m²','2 × largo × ancho'],
+ ['Masa total banda modular',r.beltMassKg,'kg','Área × peso unitario'],
+ ['Masa total en movimiento',r.movingMassKg,'kg','Producto + banda'],
+ ['Fuerza por fricción',r.frictionForceN,'N','Masa móvil × g × cos(ángulo) × coeficiente'],
+ ['Fuerza adicional por inclinación',r.inclineForceN,'N','Peso producto × g × sen(ángulo)'],
+ ['Fuerza tangencial total',r.totalTangentialForceN,'N','Fricción + inclinación'],
+ ['Torque neto en flecha conveyor',r.conveyorTorqueNm,'N·m','Fuerza tangencial × radio sprocket'],
+ ['Torque requerido salida reductor',r.gearboxTorqueNm,'N·m','Torque conveyor / (relación externa × eficiencia mecánica)'],
+ ['Eficiencia total sistema',r.totalEfficiency,'—','Eficiencia reductor × eficiencia mecánica'],
+ ['Potencia mínima requerida motor',r.motorPowerKw,'kW','Fuerza × velocidad / eficiencia total'],
+ ['Potencia mínima requerida motor',r.motorPowerHp,'HP','Conversión kW a HP'],
+ ['Torque de diseño con factor de servicio',r.designTorqueNm,'N·m','Torque reductor × factor de servicio'],
+ ['Potencia de diseño con factor de servicio',r.designPowerHp,'HP','Potencia motor × factor de servicio'],
+ ['Potencia comercial recomendada',r.recommendedMotorHp,'HP','Siguiente escalón comercial disponible'],
+ ['Potencia comercial recomendada',r.recommendedMotorKw,'kW','HP comercial / 1.34102'],
+ ['Torque disponible a conveyor con motor candidato',r.availableConveyorTorqueNm,'N·m','Estimación con potencia de motor candidata, relación y eficiencias'],
+ ['Margen de torque continuo estimado',r.torqueMarginPercent,'%','Comparación contra torque continuo calculado'],
+ ['Desviación de velocidad con relación sugerida',r.speedErrorPercent,'%','Comparación contra velocidad solicitada']
+ ];
+ ws.addRows(rows);ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF173B75'}};ws.views=[{state:'frozen',ySplit:1}];ws.autoFilter='A1:D1';
+ const cat=wb.addWorksheet('Hyponic');cat.addRows([['COINCIDENCIAS DE CATÁLOGO','Potencia motor (kW)','RPM salida','Torque salida (N·m)','SF catálogo','AGMA','OHL (N)','Frame','Relación','Hz máx.','Página','Error velocidad (%)','Margen torque (%)'],...recommendations.map(q=>[q.candidate.motorPowerHp,q.candidate.motorPowerKw,q.candidate.outputRpm,q.candidate.outputTorqueNm,q.candidate.serviceFactor,q.candidate.agmaClass,q.candidate.overhungLoadN,q.candidate.frameSize,q.candidate.ratio,q.candidate.maxHz,q.candidate.catalogPage,q.speedErrorPercent,q.torqueMarginPercent])]);
+ cat.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};cat.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF173B75'}};cat.columns.forEach(c=>c.width=18);
+ const note=wb.addWorksheet('Notas');note.addRows([['NOTAS Y ADVERTENCIAS'],['El modelo sigue la estructura de la hoja Calculadora_Motorreductor_Conveyor.xlsx proporcionada.'],['Corrección aplicada: el torque a la salida del reductor incluye la eficiencia mecánica de la transmisión externa: T_reductor = T_conveyor / (i_externa × eta_mec).'],['El factor de servicio de la hoja base se aplica a la potencia y al torque para obtener valores de diseño.'],['El diámetro de paso del sprocket se calcula con el paso de banda y el número de dientes.'],['La tabla Hyponic integrada es parcial: solo contiene datos transcritos de 2 HP / 1.5 kW a 60 Hz. Las filas mostradas no constituyen un catálogo completo ni validan montaje, flecha, carga radial/axial, tensión, temperatura o disponibilidad.'],['No incluye inercias rotacionales, tensión inicial, resistencias localizadas, rating térmico, freno ni validación estructural.'],['Predimensionamiento: confirmar todos los parámetros con fabricantes y revisar el diseño final.']]);note.getColumn(1).width=120;
  const buffer=await wb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='conveyor-drive-calculation.xlsx';a.click();URL.revokeObjectURL(url);
 }
