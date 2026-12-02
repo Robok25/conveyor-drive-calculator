@@ -3,7 +3,6 @@ export type ConveyorInput = {
   speedMMin:number; inclineDeg:number; sprocketTeeth:number; beltPitchMm:number;
   frictionCoefficient:number; motorRpm:number; externalRatio:number;
   reducerEfficiency:number; mechanicalEfficiency:number; serviceFactor:number;
-  motorRatedPowerKw:number; gearboxRatio:number;
 };
 export type DriveResults = {
   sprocketPitchDiameterM:number; beltSpeedMps:number; conveyorRpm:number; requiredGearboxOutputRpm:number;
@@ -19,5 +18,4 @@ export const DEFAULT_INPUT:ConveyorInput={
   speedMMin:30,inclineDeg:0,sprocketTeeth:12,beltPitchMm:27.2,
   frictionCoefficient:0.3,motorRpm:1750,externalRatio:1,
   reducerEfficiency:0.8,mechanicalEfficiency:0.9,serviceFactor:1.25,
-  motorRatedPowerKw:1.5,gearboxRatio:50
 };
