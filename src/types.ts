@@ -1,31 +1,23 @@
-export type ExternalTransmissionType = 'direct' | 'chain' | 'belt';
-export type StartLoadMode = 'empty' | 'loaded' | 'both';
-export type AgmaLoadClass = 'uniform' | 'moderate' | 'heavy';
-export type RequiredAgmaClass = 'I' | 'II' | 'III' | 'not-rated';
 export type ConveyorInput = {
-  externalTransmissionType: ExternalTransmissionType; startLoadMode: StartLoadMode;
-  startsPerHour: number; agmaLoadClass: AgmaLoadClass; hoursPerDay: number;
-  length: number; widthM: number; inclineDeg: number; productLoadTotalKg: number;
-  beltSurfaceMassKgPerM2: number; speedMMin: number; frictionCoefficient: number;
-  accelerationSeconds: number; pulleyDiameterMm: number; efficiency: number;
-  motorRatedPowerKw: number; motorRpm: number; gearboxRatio: number;
-  driveSprocketTeeth: number; drivenSprocketTeeth: number; drivePulleyMm: number; drivenPulleyMm: number;
+  length:number; widthM:number; productLoadTotalKg:number; beltSurfaceMassKgPerM2:number;
+  speedMMin:number; inclineDeg:number; sprocketTeeth:number; beltPitchMm:number;
+  frictionCoefficient:number; motorRpm:number; externalRatio:number;
+  reducerEfficiency:number; mechanicalEfficiency:number; serviceFactor:number;
+  motorRatedPowerKw:number; gearboxRatio:number;
 };
 export type DriveResults = {
-  productMassKg:number; beltMassKg:number; movingMassKg:number; frictionForceN:number;
-  gravityForceN:number; signedSteadyForceN:number; drivingForceN:number; brakingForceN:number;
-  accelerationForceN:number; startDesignForceN:number; emptyStartForceN:number; loadedStartForceN:number; governingStartForceN:number;
-  emptyStartTorqueNm:number; loadedStartTorqueNm:number; governingStartTorqueNm:number;
-  requiredAgmaClass:RequiredAgmaClass; requiredGearboxTorqueNm:number; pulleyRpmRequired:number;
-  gearboxOutputRpm:number; finalPulleyRpm:number; actualBeltSpeedMMin:number; requiredTotalRatio:number; actualTotalRatio:number;
-  chainRatio:number; pulleyRatio:number; pulleyTorqueNm:number; steadyPulleyTorqueNm:number; steadyPowerKw:number;
-  motorPowerKw:number; selectedMotorPowerKw:number; motorTorqueNm:number; requiredOutputTorqueNm:number;
-  availablePulleyTorqueNm:number; torqueMarginPercent:number; speedErrorPercent:number;
+  sprocketPitchDiameterM:number; beltSpeedMps:number; conveyorRpm:number; requiredGearboxOutputRpm:number;
+  theoreticalGearRatio:number; suggestedCommercialRatio:number; actualGearboxOutputRpm:number; actualBeltSpeedMMin:number;
+  beltAreaM2:number; beltMassKg:number; movingMassKg:number; frictionForceN:number; inclineForceN:number;
+  totalTangentialForceN:number; conveyorTorqueNm:number; gearboxTorqueNm:number; totalEfficiency:number;
+  motorPowerKw:number; motorPowerHp:number; designTorqueNm:number; designPowerHp:number;
+  recommendedMotorHp:number; recommendedMotorKw:number; motorRatedTorqueNm:number;
+  availableConveyorTorqueNm:number; torqueMarginPercent:number; speedErrorPercent:number;
 };
-export const DEFAULT_INPUT:ConveyorInput = {
-  externalTransmissionType:'direct', startLoadMode:'both', startsPerHour:6, agmaLoadClass:'moderate', hoursPerDay:8,
-  length:5, widthM:0.6, inclineDeg:0, productLoadTotalKg:100, beltSurfaceMassKgPerM2:6.67,
-  speedMMin:10, frictionCoefficient:0.04, accelerationSeconds:2, pulleyDiameterMm:200, efficiency:0.85,
-  motorRatedPowerKw:1.5, motorRpm:1750, gearboxRatio:50, driveSprocketTeeth:15, drivenSprocketTeeth:15,
-  drivePulleyMm:100, drivenPulleyMm:100
+export const DEFAULT_INPUT:ConveyorInput={
+  length:1.9,widthM:0.3,productLoadTotalKg:30,beltSurfaceMassKgPerM2:1.1,
+  speedMMin:30,inclineDeg:0,sprocketTeeth:12,beltPitchMm:27.2,
+  frictionCoefficient:0.3,motorRpm:1750,externalRatio:1,
+  reducerEfficiency:0.8,mechanicalEfficiency:0.9,serviceFactor:1.25,
+  motorRatedPowerKw:1.5,gearboxRatio:50
 };
