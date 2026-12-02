@@ -1,76 +1,80 @@
-# Modelo de cálculo y límites
+# Modelo de cálculo — Conveyor de banda modular
 
-## 1. Alcance actual
+La estructura y los parámetros de entrada siguen la hoja proporcionada por el usuario: **Calculadora_Motorreductor_Conveyor.xlsx**. Las fórmulas se han trasladado a la aplicación web y se detallan aquí para poder verificarlas.
 
-Esta versión calcula un predimensionamiento simplificado de un transportador de banda. No debe interpretarse como cálculo universal para banda modular, cama deslizante, rodillos, cadena o tornillo. La resistencia real depende de la arquitectura, apoyos, guías, tensiones, accesorios y condiciones de proceso.
+## 1. Datos de entrada
+- Largo entre centros L (m)
+- Ancho útil de banda W (m)
+- Peso máximo simultáneo de producto m_prod (kg)
+- Peso unitario de banda w_banda (kg/m²)
+- Velocidad lineal v (m/min)
+- Inclinación alpha (grados)
+- Número de dientes del sprocket motriz Z
+- Paso de banda / sprocket P (mm)
+- Coeficiente de fricción banda-guía mu
+- Velocidad nominal del motor n_motor (rpm)
+- Relación externa i_ext (1:1 cuando el reductor acopla directamente)
+- Eficiencia dinámica del reductor eta_red
+- Eficiencia mecánica de transmisión/chumaceras eta_mec
+- Factor de servicio FS
 
-Entradas: longitud L, ancho B, inclinación theta, carga total de producto Mp (uniformemente distribuida), masa superficial de banda mA, velocidad v, coeficiente global de resistencia mu, tiempo de aceleración ta, diámetro de polea D y eficiencia global eta.
+## 2. Cinemática
+Diámetro de paso del sprocket:
+Dp = P / [sen(pi / Z) * 1000] (m)
 
-## 2. Fuerza y potencia continua
+Velocidad de banda: v_s = v / 60 (m/s)
 
-- Masa de banda aproximada (dos ramales): mb = 2 * mA * B * L.
-- Masa móvil aproximada: m = mb + Mp.
-- Resistencia global estimada: Fr = mu * m * g * cos(theta).
-- Componente gravitacional del producto: Fg = Mp * g * sin(theta).
-- Fuerza resistente firmada: Fs = Fr + Fg.
-- Fuerza motriz positiva: Fcont = max(0, Fs).
-- Potencia en polea: Ppolea = Fcont * v.
-- Potencia mecánica estimada en entrada: Pmotor = Ppolea / eta.
+Velocidad requerida en la flecha del conveyor: n_conv = v / (pi * Dp) (rpm)
 
-El coeficiente mu es una entrada estimada por el usuario. No es universal ni sustituye el cálculo de resistencias propias de cada arquitectura. La masa del producto y de la banda no bastan para conocer la resistencia real.
+Velocidad requerida a la salida del reductor: n_sal = n_conv * i_ext
 
-## 3. Clasificación AGMA para motorreductores Hyponic (método A)
+Relación teórica del reductor: i_teo = n_motor / n_sal
 
-La aplicación asigna la clase AGMA usando la tabla de clasificación de carga del catálogo Hyponic v13, sección de motorreductores, página impresa 3.6. No multiplica la potencia del motor por un factor de servicio inventado. La clase requerida se usa para filtrar las filas de selección comercial que declaran esa clase o una superior.
+La relación comercial sugerida es la más cercana entre 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60, 80 y 100. Se calcula la velocidad real y su desviación respecto a la velocidad solicitada.
 
-| Duración diaria | Carga uniforme | Choque moderado | Choque fuerte |
-|---|---|---|---|
-| Intermitente, hasta 3 h/día | Clase I | Clase I | Clase II |
-| Hasta 10 h/día | Clase I | Clase II | Clase III |
-| 24 h/día | Clase II | Clase III | Sin clasificación publicada |
+## 3. Masa y cargas
+Área de banda (ida + retorno): A_banda = 2 * L * W
 
-Para choque fuerte a 24 h/día, la aplicación bloquea la recomendación de catálogo porque la tabla no asigna clase. Debe consultarse a Sumitomo.
+Masa total de banda: m_banda = A_banda * w_banda
 
-## 4. Arranque
+Masa móvil estimada: m_total = m_prod + m_banda
 
-- Masa móvil vacía: mvac = mb.
-- Fuerza de arranque vacía: Farr,vac = mu * mb * g * cos(theta) + mb * (v / ta).
-- Fuerza de arranque cargada: Farr,carga = max(0, Fs) + m * (v / ta).
-- Se compara la condición vacía, cargada o ambas según la selección del usuario.
-- Torque aproximado de arranque en polea: Tarr = Farr * D / 2.
-- Torque continuo en polea: Tcont = Fcont * D / 2.
+Fuerza por fricción: F_fric = m_total * 9.81 * cos(alpha) * mu
 
-El modelo solo incluye aceleración lineal. No incluye inercias rotacionales de poleas, sprockets, rodillos, motor o reductor; fricción estática; tensión inicial; par-velocidad del motor; ni comprobación térmica. El dato de arranques por hora se captura, pero **no se usa aún para aprobar el método B de arranques frecuentes**. Para esa condición debe revisarse el procedimiento de Sumitomo, el motor EP aplicable y su rating térmico/inercia.
+Fuerza adicional por inclinación: F_inc = m_prod * 9.81 * sen(alpha)
 
-## 5. Transmisión y par requerido en Hyponic
+Fuerza tangencial total: F_e = F_fric + F_inc
 
-- RPM de polea: np = 60 * v / (pi * D).
-- Relación externa de cadena: ic = Zconducida / Zconductora.
-- Relación externa de poleas: ib = Dconducida / Dconductora.
-- Solo se considera una etapa externa: directa (1:1), cadena o banda/poleas.
-- RPM requeridas a la salida Hyponic: nH = np * iext.
-- Torque requerido aproximado a la salida Hyponic: TH = Tcont / (iext * eta).
+El modelo reproduce la simplificación de la hoja: la fricción se aplica a la masa total de banda ida/retorno más el producto; la componente gravitacional se aplica al peso del producto. No incluye resistencias adicionales de retorno, curvas, raspadores, tensión inicial, acumulación, etc. Para descensos, el signo de F_inc puede ser negativo; se debe revisar la necesidad de frenado o retención.
 
-La eficiencia global se usa de forma conservadora en la transferencia de torque; si se conocen eficiencias separadas de reductor y etapa externa, deben modelarse individualmente.
+## 4. Torque y potencia
+Torque requerido en flecha del conveyor: T_conv = F_e * (Dp / 2)
 
-## 6. Coincidencias de catálogo integradas
+Torque requerido a la salida del reductor: T_red = T_conv / (i_ext * eta_mec)
 
-La base incorporada contiene únicamente una transcripción de la tabla trifásica 60 Hz, 4 polos, motor 2 HP / 1.5 kW, página impresa 3.21 del catálogo Hyponic v13. La aplicación filtra por potencia nominal calculada, clase AGMA, torque requerido y velocidad de salida, y muestra hasta cinco coincidencias.
+**Ajuste respecto a la hoja:** la fórmula original dividía únicamente entre i_ext. La aplicación también considera eta_mec para que el torque aguas arriba de la transmisión externa incluya sus pérdidas. La eficiencia del reductor no se vuelve a aplicar aquí porque T_red es el torque requerido en su eje de salida; eta_red se incluye en la potencia de motor.
 
-**No es una base completa del catálogo.** Si no hay coincidencias, no se debe elegir una fila de otra potencia ni extrapolar. La selección final también requiere comprobar montaje, orientación, eje, carga radial/axial, tensión/frecuencia, factor de servicio, opciones, temperatura, factor de aplicación y disponibilidad con Sumitomo.
+Eficiencia total: eta_total = eta_red * eta_mec
 
-## 7. Verificación de un candidato
+Potencia mínima de motor: P_kW = (F_e * v_s) / (1000 * eta_total)
 
-El torque nominal del motor capturado se estima como Tm = 9550 * Pm / nm. El torque disponible trasladado a polea se estima usando la relación total y eficiencia. El margen mostrado es continuo; no representa margen de arranque.
+Potencia en HP: P_HP = P_kW * 1.34102
 
-## 8. Limitaciones que siguen abiertas
+## 5. Selección con factor de servicio
+Torque de diseño: T_dis = T_red * FS
 
-- Modelo de resistencias específico para banda modular y otras arquitecturas.
-- Inercias rotacionales, tensión inicial, resistencias localizadas y acumulación.
-- Método B para arranques frecuentes y rating térmico.
-- Cargas radiales/axiales y vida de rodamientos.
-- Comprobación de freno, retención y regeneración en transportadores descendentes.
-- Base completa de todas las potencias, relaciones y variantes Hyponic.
-- Configuración dimensional, eléctrica, montaje y número de modelo completo.
+Potencia de diseño: P_dis_HP = P_HP * FS
 
-El resultado es un predimensionamiento, no una aprobación de ingeniería ni liberación de fabricación.
+El motor comercial sugerido es el siguiente escalón de esta serie: 0.25, 0.33, 0.5, 0.75, 1, 1.5, 2, 3 y 5 HP. Por encima de 5 HP se redondea al siguiente HP entero como aproximación, no como selección de catálogo.
+
+El factor de servicio se captura directamente como en la hoja base. La pestaña Tablas de Referencia contiene criterios orientativos para elegirlo según horas/día, tipo de carga y frecuencia de arranques. No se infiere automáticamente porque esos rangos requieren criterio de aplicación.
+
+## 6. Coincidencias Sumitomo Hyponic
+La app compara el cálculo con la tabla Hyponic transcrita en el código. Filtra por potencia nominal suficiente, torque de salida igual o superior al torque de diseño, factor de servicio de catálogo igual o superior al solicitado, velocidad de salida que permita una velocidad de banda dentro de ±10%, y entrada 60 Hz / 4 polos / aproximadamente 1750 rpm.
+
+La base comercial integrada todavía es parcial: únicamente la tabla de motor 2 HP / 1.5 kW, 60 Hz, página impresa 3.21 del catálogo Hyponic v13. No se inventa una coincidencia si los requisitos superan esa cobertura. Deben verificarse montaje, posición, tipo/diámetro de flecha, cargas radiales/axiales, tensión, temperatura y disponibilidad.
+
+## 7. Límites
+Este módulo es específico del modelo simplificado de banda modular descrito en la hoja. No es válido automáticamente para bandas transportadoras convencionales, rodillos, cadenas, tornillos u otras arquitecturas.
+
+No incluye inercias rotacionales, torque de arranque eléctrico, rating térmico por arranques frecuentes, tensión inicial, pérdidas localizadas, cálculo de ejes/chumaceras, carga radial/axial real, freno ni validación estructural. El resultado es predimensionamiento y no una aprobación final de diseño.
