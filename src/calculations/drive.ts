@@ -27,7 +27,7 @@ export function calculateDrive(x:ConveyorInput):DriveResults{
  const recommendedMotorHp=MOTOR_HP.find(h=>h>=designPowerHp)??Math.ceil(designPowerHp);
  const recommendedMotorKw=recommendedMotorHp/1.34102;
  const actualTotalRatio=suggestedCommercialRatio*x.externalRatio;
- const motorRatedTorqueNm=x.motorRpm>0?9550*x.motorRatedPowerKw/x.motorRpm:0;
+ const motorRatedTorqueNm=x.motorRpm>0?9550*recommendedMotorKw/x.motorRpm:0;
  const availableConveyorTorqueNm=motorRatedTorqueNm*actualTotalRatio*x.reducerEfficiency*x.mechanicalEfficiency;
  const torqueMarginPercent=conveyorTorqueNm>0?(availableConveyorTorqueNm/conveyorTorqueNm-1)*100:0;
  const speedErrorPercent=x.speedMMin>0?(actualBeltSpeedMMin-x.speedMMin)/x.speedMMin*100:0;
