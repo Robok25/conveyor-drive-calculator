@@ -1,19 +1,23 @@
 # Conveyor Drive Calculator
 
-Aplicación web para predimensionamiento de accionamientos de transportadores.
+Calculadora web para predimensionar el motorreductor de un **conveyor de banda modular**, siguiendo la estructura y las fórmulas de la hoja de cálculo Calculadora_Motorreductor_Conveyor.xlsx proporcionada por el usuario.
 
-## Funciones actuales
-- Captura en unidades métricas: m, kg, kg/m², m/min, mm y N·m.
-- Comparación de arranque vacío, cargado o ambas condiciones.
-- Estimación de fuerzas, potencia, torque y relación de transmisión.
-- Transmisión directa, cadena/sprockets o banda/poleas.
-- Clasificación AGMA por método A según duración y tipo de carga del catálogo Hyponic.
-- Coincidencias comerciales preliminares contra la tabla trifásica 60 Hz / 4 polos de 2 HP (1.5 kW), página 3.21 del catálogo Hyponic v13.
-- Verificación independiente de un motorreductor capturado.
-- Exportación Excel, persistencia local y pruebas unitarias.
+## Entradas principales
+Largo entre centros, ancho útil, peso total de producto, masa superficial de banda, velocidad, inclinación, paso de banda, dientes del sprocket, coeficiente de fricción, RPM de motor, relación externa, eficiencias del reductor y transmisión, factor de servicio.
 
-## Importante: cobertura de catálogo
-La base comercial integrada es **parcial**: actualmente contiene únicamente las combinaciones de 2 HP / 1.5 kW de la tabla 60 Hz. Si el cálculo necesita otra potencia, la app no inventa un modelo: informa que no hay coincidencia. Se debe completar la transcripción de todas las tablas de potencia antes de usar el selector como catálogo general.
+## Resultados
+- Diámetro de paso del sprocket y RPM de flecha.
+- Relación teórica y relación comercial sugerida.
+- Velocidad real de banda con la relación seleccionada.
+- Masa de banda ida y retorno, masa móvil, fuerza por fricción e inclinación.
+- Torque requerido en flecha del conveyor y salida del reductor.
+- Potencia mínima del motor y potencia/torque de diseño con factor de servicio.
+- Escalón de potencia comercial sugerido.
+- Coincidencias parciales de catálogo Sumitomo Hyponic.
+- Exportación Excel con datos, fórmulas, candidatos y notas de ingeniería.
+
+## Modelo matemático
+Consulta docs/formulas.md para las ecuaciones, correcciones respecto a la hoja base y limitaciones.
 
 ## Ejecutar localmente
 Requiere Node.js 20 o superior.
@@ -25,8 +29,8 @@ npm test
 npm run build
 ```
 
-## Publicación
-El repositorio incluye GitHub Actions para compilar y publicar GitHub Pages. Configura Settings → Pages → Build and deployment → GitHub Actions.
+## Cobertura de catálogo
+La tabla Hyponic integrada sigue siendo parcial: contiene únicamente datos transcritos para motor 2 HP / 1.5 kW a 60 Hz. El selector no extrapola un modelo si no hay una fila que cumpla los requisitos.
 
-## Advertencia de ingeniería
-El cálculo de resistencia actual es una aproximación con coeficiente global editable; no es válido como modelo universal para todas las arquitecturas. No incluye inercias rotacionales, tensión inicial, resistencias localizadas, cargas de eje/rodamientos, rating térmico ni freno. Revisa [docs/formulas.md](docs/formulas.md) y [docs/references.md](docs/references.md). No usar como aprobación final de diseño.
+## Advertencia
+Predimensionamiento para banda modular, no certificación ni liberación de fabricación. Confirmar fricción, eficiencias, factor de servicio, configuración del reductor, cargas de eje y condiciones de arranque con datos reales y fabricantes.
