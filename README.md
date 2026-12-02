@@ -13,8 +13,8 @@ Largo entre centros, ancho útil, peso total de producto, masa superficial de ba
 - Torque requerido en flecha del conveyor y salida del reductor.
 - Potencia mínima del motor y potencia/torque de diseño con factor de servicio.
 - Escalón de potencia comercial sugerido.
-- Coincidencias parciales de catálogo Sumitomo Hyponic.
-- Exportación Excel con datos, fórmulas, candidatos y notas de ingeniería.
+- Recomendación genérica de potencia de motor, relación de reducción, RPM de salida y torque de diseño, aplicable a la búsqueda con cualquier fabricante.
+- Exportación Excel con datos, fórmulas, recomendación y notas de ingeniería.
 
 ## Modelo matemático
 Consulta docs/formulas.md para las ecuaciones, correcciones respecto a la hoja base y limitaciones.
