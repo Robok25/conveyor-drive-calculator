@@ -19,7 +19,8 @@ export const DEFAULT_INPUT:ConveyorInput={
 };
 export type Candidate = {ratio:number;outputRpm:number;speedMMin:number;speedErrorPercent:number;
   motorPowerKw:number;designPowerKw:number;startTorqueNm:number;requiredMotorHp:number;
-  motorHp:number|null;availableOutputTorqueNm:number|null;designMarginPercent:number|null;speedOk:boolean;eligible:boolean};
+  motorHp:number|null;availableOutputTorqueNm:number|null;designMarginPercent:number|null;speedOk:boolean;eligible:boolean;
+  hzRequired:number;speedAt40MMin:number;vfdFeasible:boolean;theoretical:boolean};
 export type DriveResults = {
   sprocketPitchDiameterM:number; advanceM:number; effectiveRadiusM:number;beltSpeedMps:number; conveyorRpm:number;
   requiredGearboxOutputRpm:number; theoreticalGearRatio:number;

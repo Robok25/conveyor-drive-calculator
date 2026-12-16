@@ -1,6 +1,7 @@
 import {DEFAULT_INPUT,type ConveyorInput,type DriveResults,type Candidate,type CommercialInput,type Verification,type Check} from '../types';
 const G=9.81, HP_PER_KW=1.34102209;
-export const MODEL_VERSION='2.0';
+export const MODEL_VERSION='2.1';
+export const BASE_HZ=60, MIN_HZ=40;
 export const STANDARD_RATIOS=[5,7.5,10,15,20,25,30,40,50,60,80,100];
 export const MOTOR_HP=[0.25,0.33,0.5,0.75,1,1.5,2,3,5,7.5,10,15,20,25,30,40,50,60,75,100];
 const positive:(keyof ConveyorInput)[]=['length','widthM','beltSurfaceMassKgPerM2','speedMMin','sprocketTeeth','beltPitchMm','motorRpm','externalRatio','reducerEfficiency','mechanicalEfficiency','serviceFactor','accelerationTimeS','startFrictionFactor'];
@@ -51,23 +52,46 @@ export function calculateDrive(x:ConveyorInput):DriveResults {
  const motorPowerKw=regime==='motor'?loadPowerKw/totalEfficiency:null;
  const designTorqueNm=regime==='motor'?gearboxTorqueNm*x.serviceFactor:null;
  const startTorqueNm=regime==='motor'?Math.max(0,toOutput(startForceN)):null;
- function candidate(ratio:number):Candidate{
+ function candidate(ratio:number,theoretical=false):Candidate{
+   // All gearbox output speeds are taken at 60 Hz. With a VFD, the required
+   // frequency is estimated using proportional speed. Actual slip/drive limits
+   // must be checked against the motor nameplate and manufacturer curves.
    const outputRpm=x.motorRpm/ratio,speedMMin=outputRpm/x.externalRatio*advanceM;
-   const speedErrorPercent=100*(speedMMin/x.speedMMin-1),speedOk=Math.abs(speedErrorPercent)<=x.speedTolerancePercent+1e-9;
-   const power=regime==='motor'?totalTangentialForceN*speedMMin/60/1000/totalEfficiency:0;
-   const start=regime==='motor'?Math.max(0,toOutput(startForce(speedMMin/60))):0;
-   // Conservative motor nominal torque must cover continuous design and estimated start demand.
-   const designPowerKw=Math.max(power*x.serviceFactor,start*(2*Math.PI*outputRpm/60)/1000/x.reducerEfficiency);
+   const hzRequired=BASE_HZ*x.speedMMin/speedMMin;
+   const speedAt40MMin=speedMMin*MIN_HZ/BASE_HZ;
+   const vfdFeasible=hzRequired>=MIN_HZ-1e-8&&hzRequired<=BASE_HZ+1e-8;
+   const speedErrorPercent=100*(speedMMin/x.speedMMin-1);
+   const speedOk=vfdFeasible;
+   // Size at the requested working speed, but rate motor torque at its
+   // nameplate 60-Hz RPM (constant-torque assumption below base frequency).
+   const power=regime==='motor'?totalTangentialForceN*x.speedMMin/60/1000/totalEfficiency:0;
+   const start=regime==='motor'?Math.max(0,toOutput(startForce(x.speedMMin/60))):0;
+   const demandedOutputTorque=Math.max(designTorqueNm??0,start);
+   const designPowerKw=Math.max(0,demandedOutputTorque*2*Math.PI*outputRpm/60/1000/x.reducerEfficiency);
    const requiredMotorHp=designPowerKw*HP_PER_KW;
    const motorHp=regime==='motor'?(MOTOR_HP.find(h=>h+1e-10>=requiredMotorHp)??null):null;
    const availableOutputTorqueNm=motorHp===null?null:(motorHp/HP_PER_KW)*1000/(2*Math.PI*x.motorRpm/60)*ratio*x.reducerEfficiency;
-   const target=Math.max(designTorqueNm??0,start);
-   const designMarginPercent=availableOutputTorqueNm===null||target<=0?null:100*(availableOutputTorqueNm/target-1);
-   return {ratio,outputRpm,speedMMin,speedErrorPercent,motorPowerKw:power,designPowerKw,startTorqueNm:start,requiredMotorHp,motorHp,availableOutputTorqueNm,designMarginPercent,speedOk,eligible:regime==='motor'&&speedOk&&motorHp!==null&&(designMarginPercent??-1)>=-1e-8};
+   const designMarginPercent=availableOutputTorqueNm===null||demandedOutputTorque<=0?null:100*(availableOutputTorqueNm/demandedOutputTorque-1);
+   return {ratio,outputRpm,speedMMin,speedErrorPercent,motorPowerKw:power,designPowerKw,startTorqueNm:start,requiredMotorHp,motorHp,availableOutputTorqueNm,designMarginPercent,speedOk,eligible:regime==='motor'&&vfdFeasible&&motorHp!==null&&(designMarginPercent??-1)>=-1e-8,hzRequired,speedAt40MMin,vfdFeasible,theoretical};
  }
- const candidates=(x.customRatio>0?[x.customRatio]:STANDARD_RATIOS).map(candidate).sort((a,b)=>Math.abs(a.speedErrorPercent)-Math.abs(b.speedErrorPercent));
- const selected=candidates.find(v=>v.eligible)??null;
- const r:DriveResults={sprocketPitchDiameterM,advanceM,effectiveRadiusM,beltSpeedMps,conveyorRpm,requiredGearboxOutputRpm,theoreticalGearRatio,beltLengthM,beltAreaM2,beltMassKg,movingMassKg,upperFrictionN,returnFrictionN,accumulationForceN,frictionForceN,inclineForceN,totalTangentialForceN,startForceN,conveyorTorqueNm,gearboxTorqueNm,totalEfficiency,motorPowerKw,motorPowerHp:motorPowerKw===null?null:motorPowerKw*HP_PER_KW,designTorqueNm,designPowerHp:motorPowerKw===null?null:motorPowerKw*x.serviceFactor*HP_PER_KW,startTorqueNm,regime,loadPowerKw,candidates,selected,nearest:candidates[0]??null};
+ const commercialCandidates=(x.customRatio>0?[x.customRatio]:STANDARD_RATIOS).map(ratio=>candidate(ratio));
+ // Prefer the closest 60-Hz speed above the target; never overspeed the
+ // proposed motor above 60 Hz just to meet the user's request.
+ commercialCandidates.sort((a,b)=>a.speedMMin-b.speedMMin);
+ let selected=commercialCandidates.find(v=>v.eligible)??null;
+ const candidates=[...commercialCandidates];
+ if(regime==='motor'&&!selected&&x.customRatio===0){
+   // A *mathematical* ratio, not a commercially available unit. Target 50 Hz
+   // leaves headroom in the requested 40-60 Hz design band.
+   const theoreticalRatio=x.motorRpm*advanceM/(x.externalRatio*(x.speedMMin*BASE_HZ/50));
+   if(theoreticalRatio>=1){
+     const proposal=candidate(theoreticalRatio,true);
+     candidates.push(proposal);
+     if(proposal.eligible)selected=proposal;
+   }
+ }
+ const nearest=commercialCandidates.reduce<Candidate|null>((best,v)=>!best||Math.abs(v.speedErrorPercent)<Math.abs(best.speedErrorPercent)?v:best,null);
+ const r:DriveResults={sprocketPitchDiameterM,advanceM,effectiveRadiusM,beltSpeedMps,conveyorRpm,requiredGearboxOutputRpm,theoreticalGearRatio,beltLengthM,beltAreaM2,beltMassKg,movingMassKg,upperFrictionN,returnFrictionN,accumulationForceN,frictionForceN,inclineForceN,totalTangentialForceN,startForceN,conveyorTorqueNm,gearboxTorqueNm,totalEfficiency,motorPowerKw,motorPowerHp:motorPowerKw===null?null:motorPowerKw*HP_PER_KW,designTorqueNm,designPowerHp:motorPowerKw===null?null:motorPowerKw*x.serviceFactor*HP_PER_KW,startTorqueNm,regime,loadPowerKw,candidates,selected,nearest};
  // Reject overflows instead of emitting a plausible-looking recommendation.
  const finite=(o:unknown):boolean=>typeof o==='number'?Number.isFinite(o):o!==null&&typeof o==='object'?Object.values(o).every(finite):true;
  if(!finite(r))throw new Error('Los datos exceden el rango numérico del modelo.');
@@ -78,12 +102,17 @@ export function verifyCommercial(x:ConveyorInput,r:DriveResults,c:CommercialInpu
  const valid=(v:number|null)=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
  const add=(label:string,required:number|null,available:number|null,unit:string,note?:string)=>checks.push({label,required,available,unit,status:!valid(required)||!valid(available)?'unknown':available!+1e-9>=required!?'pass':'fail',note});
  const rpm=valid(c.outputRpm)&&c.outputRpm!>0?c.outputRpm:null;
- const speed=rpm===null?null:rpm/x.externalRatio*r.advanceM;
- const error=speed===null?null:100*Math.abs(speed/x.speedMMin-1);
- checks.push({label:'Desviación de velocidad',required:x.speedTolerancePercent,available:error,unit:'%',status:error===null?'unknown':error<=x.speedTolerancePercent+1e-9?'pass':'fail',note:'El valor disponible debe ser menor o igual a la tolerancia.'});
+ const speed60=rpm===null?null:rpm/x.externalRatio*r.advanceM;
+ const hzRequired=speed60===null?null:BASE_HZ*x.speedMMin/speed60;
+ const speed40=speed60===null?null:speed60*MIN_HZ/BASE_HZ;
+ const usable=hzRequired!==null&&hzRequired>=MIN_HZ-1e-8&&hzRequired<=BASE_HZ+1e-8;
+ // The proposal is checked at the requested speed, NOT at fixed 60 Hz.
+ // No false speed failure when the VFD can set the target frequency.
+ checks.push({label:'Velocidad con variador (40–60 Hz)',required:x.speedMMin,available:usable?x.speedMMin:speed60,unit:'m/min',status:hzRequired===null?'unknown':usable?'pass':'fail',
+ note:hzRequired===null?'Ingresar RPM de salida a 60 Hz.':`60 Hz: ${speed60!.toFixed(3)} m/min · 40 Hz: ${speed40!.toFixed(3)} m/min · frecuencia objetivo: ${hzRequired.toFixed(2)} Hz. Estimación proporcional, sujeta a deslizamiento y capacidad del motor/VFD.`});
  const motoring=r.regime==='motor';
  const power=motoring&&rpm!==null?r.gearboxTorqueNm*2*Math.PI*rpm/60/1000:null;
- const peak=motoring&&speed!==null?Math.max(0,(r.frictionForceN*x.startFrictionFactor+r.inclineForceN+x.extraResistanceN+(r.movingMassKg+x.rotatingEquivalentMassKg)*speed/60/x.accelerationTimeS)*r.effectiveRadiusM/(x.externalRatio*x.mechanicalEfficiency)):null;
+ const peak=motoring&&rpm!==null?Math.max(0,(r.frictionForceN*x.startFrictionFactor+r.inclineForceN+x.extraResistanceN+(r.movingMassKg+x.rotatingEquivalentMassKg)*x.speedMMin/60/x.accelerationTimeS)*r.effectiveRadiusM/(x.externalRatio*x.mechanicalEfficiency)):null;
  const motorTorque=valid(c.motorKw)&&rpm!==null?c.motorKw!*1000*x.reducerEfficiency/(2*Math.PI*rpm/60):null;
  add('Potencia nominal de motor',power===null?null:power*x.serviceFactor/x.reducerEfficiency,c.motorKw,'kW');
  add('Torque estimado del motor en salida',motoring?r.designTorqueNm:null,motorTorque,'N·m');
@@ -94,6 +123,7 @@ export function verifyCommercial(x:ConveyorInput,r:DriveResults,c:CommercialInpu
  add('Carga radial',c.radialRequiredN,c.radialAllowedN,'N','Valores a la posición real de aplicación.');
  add('Carga axial',c.axialRequiredN,c.axialAllowedN,'N');
  checks.push({label:'Datos de fabricante documentados',required:null,available:null,unit:'',status:c.source.trim()?'pass':'unknown',note:c.source.trim()||'Indicar modelo, catálogo y revisión.'});
+ checks.push({label:'Capacidad con variador / enfriamiento',required:null,available:null,unit:'',status:'unknown',note:'Verificar par continuo a la frecuencia calculada, curva térmica, enfriamiento, protección y control del VFD con el fabricante.'});
  checks.push({label:'Frenado / retención',required:null,available:null,unit:'',status:'unknown',note:'No evaluado; comprobar arranque, parada, retención y seguridad según aplicación.'});
  return {checks,status:checks.some(v=>v.status==='fail')?'fail':checks.some(v=>v.status==='unknown')?'partial':'pass'};
 }

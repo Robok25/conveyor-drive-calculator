@@ -207,7 +207,7 @@ const fields:Field[]=[
  {key:'frictionCoefficient',label:'Fricción banda / guía superior',unit:'—',step:'.01',help:'Coeficiente de deslizamiento para material, estado y lubricación reales; sin una ficha el valor es supuesto.'},
  {key:'speedTolerancePercent',label:'Tolerancia de velocidad',unit:'%',step:'.1',help:'Diferencia máxima admisible respecto a la velocidad objetivo.'},
  {key:'serviceFactor',label:'Factor de diseño de carga',unit:'—',step:'.05',help:'Margen adoptado para torque y potencia continuos; no equivale al FS de catálogo.'},
- {key:'motorRpm',label:'RPM de operación del motor',unit:'rpm',step:'1',help:'RPM a régimen de operación. Un variador requiere confirmar capacidad y refrigeración a esa velocidad.'},
+ {key:'motorRpm',label:'RPM nominales del motor (60 Hz)',unit:'rpm',step:'1',help:'RPM de placa del motor a 60 Hz, no velocidad síncrona. El cálculo del variador estima velocidad proporcional entre 40 y 60 Hz; confirmar deslizamiento, par y enfriamiento.'},
  {key:'externalRatio',label:'Relación externa (entrada/salida)',unit:':1',step:'.01',help:'1 = directo. Para cadena, dientes conducidos / dientes motrices.'},
  {key:'reducerEfficiency',label:'Eficiencia motriz del reductor',unit:'0–1',step:'.01',help:'Eficiencia de transmisión en sentido motriz según fabricante.',advanced:true},
  {key:'mechanicalEfficiency',label:'Eficiencia externa',unit:'0–1',step:'.01',help:'Transmisión de salida y pérdidas no incluidas en la fuerza; evitar duplicar resistencias.',advanced:true},

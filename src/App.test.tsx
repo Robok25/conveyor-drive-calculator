@@ -14,7 +14,7 @@ describe('expediente y seguridad de la interfaz',()=>{
  it('carga cálculo, guarda, abre impresión y conserva expediente',async()=>{
   const printWindow={opener:null,document:{open:vi.fn(),write:vi.fn(),close:vi.fn()}};
   vi.spyOn(window,'open').mockReturnValue(printWindow as unknown as Window);
-  await mount();await enterManualData();expect(host.textContent).toContain('PREDIMENSIONAMIENTO PARCIAL');await click('Guardar cálculo');expect(host.textContent).toContain('TAG-01');
+  await mount();await enterManualData();expect(host.textContent).toContain('PROPUESTA CON VARIADOR');await click('Guardar cálculo');expect(host.textContent).toContain('TAG-01');
   await click('PDF');expect(printWindow.document.write).toHaveBeenCalled();expect(host.textContent).toContain('TAG-01');
   expect(JSON.parse(localStorage.getItem('cdc-project-v2')!).saved).toHaveLength(1);
  });
@@ -29,7 +29,7 @@ describe('expediente y seguridad de la interfaz',()=>{
  });
  it('migra datos anteriores, recalcula y conserva almacenamiento v1',async()=>{
   const original=JSON.stringify([{tag:'LEGACY',input:DEFAULT_INPUT,results:{recommendedMotorHp:.25}}]);localStorage.setItem('cdc-calculations-v1',original);
-  await mount();expect(host.textContent).toContain('LEGACY');expect(host.textContent).toContain('migrados');expect(localStorage.getItem('cdc-calculations-v1')).toBe(original);expect(JSON.parse(localStorage.getItem('cdc-project-v2')!).saved[0].version).toBe('2.0');
+  await mount();expect(host.textContent).toContain('LEGACY');expect(host.textContent).toContain('migrados');expect(localStorage.getItem('cdc-calculations-v1')).toBe(original);expect(JSON.parse(localStorage.getItem('cdc-project-v2')!).saved[0].version).toBe('2.1');
  });
  it('no sobrescribe almacenamiento ilegible',async()=>{localStorage.setItem('cdc-project-v2','invalid');await mount();expect(host.textContent).toContain('No se sobrescribirá');expect(localStorage.getItem('cdc-project-v2')).toBe('invalid');});
  it('relación comercial incompatible y datos ausentes tienen estado explícito',async()=>{
