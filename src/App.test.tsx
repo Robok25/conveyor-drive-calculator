@@ -103,7 +103,7 @@ describe('flujo completo de expediente',()=>{
   localStorage.setItem('cdc-project-v2','invalid');await mount();expect(host.textContent).toContain('No se pudo leer');expect(localStorage.getItem('cdc-project-v2')).toBe('invalid');
  });
  it('permite elegir potencia y relación independientes dentro de límites válidos',async()=>{
-  await mount();await manualCase();await input('speedMMin','24');
+  await mount();await manualCase();await input('speedMMin','20');
   const power=host.querySelector<HTMLSelectElement>('select[aria-label="Potencia del motor"]')!;
   const ratio=host.querySelector<HTMLSelectElement>('select[aria-label="Relación del reductor"]')!;
   expect(ratio.options.length).toBeGreaterThan(1);
