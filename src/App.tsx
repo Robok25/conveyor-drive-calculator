@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState,useRef} from 'react';
 import {Calculator,Download,RotateCcw,Info,Gauge,Zap,Settings2,Save,Trash2,FileText,Copy,Edit3,Upload,CheckCircle2,AlertTriangle,ChevronDown,Plus,PackageCheck} from 'lucide-react';
-import {calculateDrive,validateInput,MODEL_VERSION} from './calculations/drive';
+import {calculateDrive,validateInput,MODEL_VERSION,MOTOR_HP} from './calculations/drive';
 import {exportPdf,exportCsv,exportProject,exportExcel,resultRows,n,type SavedCalculation} from './export/exportPdf';
 import {DEFAULT_INPUT,type ConveyorInput,type Candidate,type DriveResults} from './types';
 import automaticMass from './catalog/intraloxMassAuto.json';
@@ -310,21 +310,31 @@ const field=(key:keyof ConveyorInput)=>fields.find(f=>f.key===key)!;
 function ResultCard({label,value,unit,note}:{label:string;value:number|null|undefined;unit:string;note?:string}){
  return <article className="metric"><span>{label}</span><b>{n(value)} <small>{unit}</small></b>{note&&<small className="metric-note">{note}</small>}</article>;
 }
-function CandidateChooser({r,chosen,onPick}:{r:DriveResults;chosen:Candidate|null;onPick:(v:number)=>void}){
- const options=[...r.candidates].filter(c=>c.motorHp!==null).sort((a,b)=>{
-  const score=(x:Candidate)=> (x.theoretical?100000:0)+(x.vfdFeasible?0:1000)+(x.speedMMin<r.conveyorRpm*r.advanceM?200:0)+Math.abs(x.hzRequired-55);
-  return score(a)-score(b);
- });
- if(r.regime!=='motor')return <p className="muted">El régimen calculado requiere revisar el accionamiento y el frenado; no se propone un motorreductor sin ese estudio.</p>;
- return <><label className="field proposal-selector"><span>Elegir motorreductor para el reporte</span><select aria-label="Seleccionar motorreductor" className="textcontrol" value={chosen?.ratio??''} onChange={e=>onPick(Number(e.target.value))}>{options.map(c=><option key={c.ratio} value={c.ratio}>{n(c.motorHp)} HP · {n(c.ratio)}:1 · 60 Hz {n(c.speedMMin,2)} m/min · objetivo {n(c.hzRequired,1)} Hz{c.theoretical?' · RELACIÓN TEÓRICA':''}</option>)}</select></label><div className="comparison-grid">{options.slice(0,4).map((c,i)=><button type="button" key={c.ratio} className={'comparison-choice '+(chosen&&sameRatio(chosen.ratio,c.ratio)?'is-selected':'')} onClick={()=>onPick(c.ratio)}>
-  <span className="choice-head"><span>{c.theoretical?'Relación teórica':'Opción '+(i+1)}</span><span>{chosen&&sameRatio(chosen.ratio,c.ratio)?'✓ Elegido':'Seleccionar'}</span></span>
-  <strong>{n(c.motorHp)} HP <small>· {n(c.ratio)}:1</small></strong>
-  <span className="choice-data">60 Hz: <b>{n(c.speedMMin,2)} m/min</b> · Objetivo: <b>{n(c.hzRequired,1)} Hz</b></span>
-  <span className={'choice-status '+(c.vfdFeasible?'ok':'warn')}>{c.theoretical?'Por buscar en catálogo':c.vfdFeasible?'Ajustable entre 40–60 Hz':'Fuera de 40–60 Hz'}</span>
+function CandidateChooser({r,chosen,onRatio,onPower,selectedPower}:{r:DriveResults;chosen:Candidate|null;onRatio:(v:number)=>void;onPower:(v:number)=>void;selectedPower:number|null}){
+ // The smallest eligible commercial ratio is the minimum proposed reducer.
+ // Higher ratios are allowed only when 60 Hz still reaches the target and
+ // the required VFD frequency remains inside the documented 40–60 Hz band.
+ const valid=r.candidates.filter(c=>c.eligible&&c.motorHp!==null&&c.vfdFeasible&&c.speedMMin+1e-7>=r.conveyorRpm*r.advanceM);
+ const standard=valid.filter(c=>!c.theoretical);
+ const selectable=(standard.length?standard:valid).sort((a,b)=>a.ratio-b.ratio);
+ const minimumRatio=selectable.length?selectable[0].ratio:null;
+ const ratios=selectable.filter(c=>minimumRatio!==null&&c.ratio+1e-7>=minimumRatio);
+ const candidate=chosen&&ratios.some(c=>sameRatio(c.ratio,chosen.ratio))?chosen:ratios[0]??null;
+ const minPower=candidate?Math.max(candidate.requiredMotorHp,r.designPowerHp??0):null;
+ const powers=minPower===null?[]:MOTOR_HP.filter(h=>h+1e-8>=minPower);
+ if(r.regime!=='motor')return <p className="muted">Requiere estudio especial del accionamiento. No se sugiere motorreductor sin verificar el régimen.</p>;
+ if(!candidate||!powers.length)return <p className="empty-flow">No se encontraron combinaciones suficientes dentro de las relaciones, potencias y velocidades admitidas. No se ofrece una selección que incumpla el cálculo.</p>;
+ return <>
+ <div className="flow-grid two gear-separate">
+  <label className="field"><span>Potencia del motor (HP)</span><select aria-label="Potencia del motor" className="textcontrol" value={selectedPower!==null&&powers.includes(selectedPower)?selectedPower:powers[0]} onChange={e=>onPower(Number(e.target.value))}>{powers.map(h=><option key={h} value={h}>{n(h,2)} HP</option>)}</select><small>Mínimo calculado para esta relación: {n(minPower,3)} HP, incluyendo torque de diseño y arranque.</small></label>
+  <label className="field"><span>Relación del reductor</span><select aria-label="Relación del reductor" className="textcontrol" value={candidate.ratio} onChange={e=>onRatio(Number(e.target.value))}>{ratios.map(c=><option key={c.ratio} value={c.ratio}>{n(c.ratio,3)}:1{c.theoretical?' · relación teórica':''}</option>)}</select><small>Relaciones ≥ {n(minimumRatio,3)}:1 que aún permiten la velocidad objetivo sin exceder 60 Hz.</small></label>
+ </div>
+ <div className="comparison-grid">{ratios.map((c,i)=><button type="button" key={c.ratio} className={'comparison-choice '+(candidate&&sameRatio(candidate.ratio,c.ratio)?'is-selected':'')} onClick={()=>onRatio(c.ratio)}>
+ <span className="choice-head"><span>{c.theoretical?'Relación teórica':'Alternativa '+(i+1)}</span><span>{candidate&&sameRatio(candidate.ratio,c.ratio)?'✓ Elegida':'Seleccionar'}</span></span>
+ <strong>{n(c.ratio,2)}:1 <small>· mínimo {n(Math.max(c.requiredMotorHp,r.designPowerHp??0),2)} HP</small></strong>
+ <span className="choice-data">60 Hz: <b>{n(c.speedMMin,2)} m/min</b> · objetivo: <b>{n(c.hzRequired,1)} Hz</b></span>
  </button>)}</div>
- {options.length>4&&<details className="additional-options"><summary>Mostrar todas las relaciones ({options.length})</summary>
- <div className="comparison-grid">{options.slice(4).map(c=><button key={c.ratio} type="button" className={'comparison-choice '+(chosen&&sameRatio(chosen.ratio,c.ratio)?'is-selected':'')} onClick={()=>onPick(c.ratio)}><strong>{n(c.motorHp)} HP · {n(c.ratio)}:1</strong><small>60 Hz: {n(c.speedMMin,2)} m/min · {n(c.hzRequired,1)} Hz objetivo</small></button>)}</div></details>}
- <p className="muted">Relaciones y potencias orientativas, no números de parte ni existencias confirmadas. La opción elegida se guardará en el expediente y aparecerá en el PDF para preparar el pedimento. La capacidad de catálogo debe confirmarse antes de comprar.</p>
+ <p className="muted">La potencia y la relación se eligen por separado y se registran juntas en el reporte. Solo aparecen potencias con capacidad estimada suficiente y relaciones compatibles con el objetivo. No son referencias comerciales confirmadas.</p>
  </>;
 }
 export default function App(){
@@ -335,6 +345,7 @@ export default function App(){
  const [manufacturer,setManufacturer]=useState('');
  const [series,setSeries]=useState('');
  const [selectionRatio,setSelectionRatio]=useState<number|null>(null);
+ const [selectionPower,setSelectionPower]=useState<number|null>(null);
  const [simHz,setSimHz]=useState<number>(60);
  const [editId,setEditId]=useState<string|null>(null);
  const [showErrors,setShowErrors]=useState(false);
@@ -354,14 +365,18 @@ export default function App(){
  const isCatalog=manufacturer==='intralox'||!!selectedBelt;
  const errors=useMemo(()=>validateInput(x),[x]);
  const r=useMemo(()=>{if(errors.length)return null;try{return calculateDrive(x)}catch{return null;}},[x,errors]);
- const chosen=r?(selectionRatio===null?r.selected:r.candidates.find(c=>sameRatio(c.ratio,selectionRatio))??r.selected):null;
+ const baseChosen=r?(selectionRatio===null?r.selected:r.candidates.find(c=>sameRatio(c.ratio,selectionRatio))??r.selected):null;
+ const hpMin=baseChosen?Math.max(baseChosen.requiredMotorHp,r?.designPowerHp??0):null;
+ const hpOptions=hpMin===null?[]:MOTOR_HP.filter(h=>h+1e-8>=hpMin);
+ const powerChosen=selectionPower!==null&&hpOptions.includes(selectionPower)?selectionPower:hpOptions[0]??null;
+ const chosen=baseChosen&&powerChosen!==null?(()=>{const available=baseChosen.availableOutputTorqueNm===null||baseChosen.motorHp===null?null:baseChosen.availableOutputTorqueNm*powerChosen/baseChosen.motorHp;const requiredTorque=Math.max(r?.designTorqueNm??0,baseChosen.startTorqueNm);return {...baseChosen,motorHp:powerChosen,availableOutputTorqueNm:available,designMarginPercent:available===null||requiredTorque<=0?null:100*(available/requiredTorque-1)};})():null;
  const records=s.saved;
  const allSaved=records.length;
  useEffect(()=>{if(storageBlocked)return;try{localStorage.setItem(KEY,JSON.stringify(s));}catch{setStatus('No se pudo guardar el expediente en este navegador. Exporta un respaldo JSON.');}},[s,storageBlocked]);
  const clearProject=()=>{if(!window.confirm('¿Iniciar un proyecto nuevo? Se borrarán TODOS los datos ingresados y los equipos guardados en este navegador. Exporta tu respaldo antes de continuar. Esta acción no se puede deshacer.'))return;
   localStorage.removeItem(KEY);localStorage.removeItem('cdc-calculations-v1');localStorage.removeItem('cdc-project-v1');localStorage.removeItem('cdc-modular-belt-v1');
-  setStorageBlocked(false);setS({...initial,x:{...blankInput},saved:[]});setManufacturer('');setSeries('');setSelectionRatio(null);setSimHz(60);setEditId(null);setShowErrors(false);setStatus('Proyecto nuevo: entradas vacías y expediente limpio.');setNotice('');};
- const selectBelt=(id:string)=>{const b=BELTS.find(v=>v.id===id);setSelectionRatio(null);
+  setStorageBlocked(false);setS({...initial,x:{...blankInput},saved:[]});setManufacturer('');setSeries('');setSelectionRatio(null);setSelectionPower(null);setSimHz(60);setEditId(null);setShowErrors(false);setStatus('Proyecto nuevo: entradas vacías y expediente limpio.');setNotice('');};
+ const selectBelt=(id:string)=>{const b=BELTS.find(v=>v.id===id);setSelectionRatio(null);setSelectionPower(null);
   setS(prev=>({...prev,source:b?'Intralox '+b.name+' — '+b.url:'',x:{...prev.x,beltPitchMm:b?.pitch||0,beltSurfaceMassKgPerM2:0,sprocketTeeth:0}}));};
  const selectMaterial=(value:string)=>{const m=beltMats.find(v=>v.name===value);
   setS(prev=>({...prev,source:prev.source.replace(/ · Material: [^·]+ · Varilla: [^·]+/,'').replace(/ · Material manual: [^·]+/,'')+(m?' · Material: '+m.name+' · Varilla: configuración documentada':''),x:{...prev.x,beltSurfaceMassKgPerM2:m?.mass??0,...(m?.widthM?{widthM:m.widthM}:{})}}));};
@@ -379,7 +394,7 @@ export default function App(){
  function load(item:SavedCalculation,duplicate=false){
   const belt=BELTS.find(b=>item.source.startsWith('Intralox '+b.name+' —'));
   setManufacturer(belt?'intralox':'manual');setSeries(belt?String(Number(belt.id.match(/\d+/)?.[0])):'');setS(prev=>({...prev,x:{...item.input},source:item.source,duty:item.duty,tag:duplicate?item.tag+'-COPIA':item.tag}));
-  setSelectionRatio(item.selectedRatio??item.results.selected?.ratio??null);setEditId(duplicate?null:item.id);setShowErrors(false);setStatus(duplicate?'Copia cargada como equipo nuevo.':'Editando '+item.tag+'.');
+  setSelectionRatio(item.selectedRatio??item.results.selected?.ratio??null);setSelectionPower(item.results.selected?.motorHp??null);setEditId(duplicate?null:item.id);setShowErrors(false);setStatus(duplicate?'Copia cargada como equipo nuevo.':'Editando '+item.tag+'.');
  }
  function exp(which:'pdf'|'csv'|'xlsx'|'json'){
   try{const p={projectName:s.projectName};if(which==='pdf')exportPdf(p,records);else if(which==='csv')exportCsv(p,records);else if(which==='json')exportProject(p,records);else void exportExcel(p,records).catch(e=>setStatus(String(e)));setStatus('Exportación iniciada. El expediente no se modifica.');}catch(e){setStatus(e instanceof Error?e.message:'No se pudo exportar.');}
@@ -429,12 +444,11 @@ export default function App(){
  <section className="flow-panel" id="motorreductor"><div className="flow-title"><span className="flow-step">04</span><div><h3>Propuesta de motorreductor</h3><p>Compara alternativas cercanas y selecciona la que quieres incluir en tu pedimento.</p></div></div>
  {r&&chosen?<><div className="proposed-summary"><div><span>Potencia propuesta</span><strong>{n(chosen.motorHp)} HP</strong></div><div><span>Relación del reductor</span><strong>{n(chosen.ratio)}:1</strong></div><div><span>Salida a 60 Hz</span><strong>{n(chosen.outputRpm,2)} rpm</strong></div><div><span>Torque disponible estimado</span><strong>{n(chosen.availableOutputTorqueNm,2)} N·m</strong></div></div>
  <p className="muted">Elige una relación y potencia orientativas. {chosen.theoretical?'La relación seleccionada es calculada, no un modelo de catálogo.':'El número de parte, la disponibilidad y la capacidad del reductor deben confirmarse con el proveedor.'}</p></>:<p className="empty-flow">La propuesta aparecerá al completar un cálculo válido.</p>}
- {r&&<CandidateChooser r={r} chosen={chosen} onPick={setSelectionRatio}/>}
+ {r&&<CandidateChooser r={r} chosen={chosen} selectedPower={powerChosen} onRatio={value=>{setSelectionRatio(value);setSelectionPower(null);}} onPower={setSelectionPower}/>}
  </section>
- <section className="flow-panel" id="variador"><details className="flow-details"><summary><div className="flow-title"><span className="flow-step">05</span><div><h3>Propuesta con variador de frecuencia</h3><p>Velocidades a 60 Hz, 40 Hz y frecuencia para la velocidad objetivo.</p></div></div><ChevronDown size={20}/></summary>
+ <section className="flow-panel" id="variador"><details className="flow-details"><summary><div className="flow-title"><span className="flow-step">05</span><div><h3>Propuesta con variador de frecuencia</h3><p>Velocidad nominal a 60 Hz, frecuencia para el objetivo y simulación.</p></div></div><ChevronDown size={20}/></summary>
  {chosen?<div className="details-body"><div className="flow-metrics">
  <ResultCard label="Velocidad a 60 Hz" value={chosen.speedMMin} unit="m/min"/>
- <ResultCard label="Velocidad a 40 Hz" value={chosen.speedAt40MMin} unit="m/min"/>
  <ResultCard label="Frecuencia para objetivo" value={chosen.hzRequired} unit="Hz"/>
  <ResultCard label="Objetivo de banda" value={x.speedMMin} unit="m/min"/></div>
  <div className="vfd-playground"><label className="field"><span>Simular frecuencia del variador (Hz)</span><input className="textcontrol" type="number" min="1" max="120" step=".5" value={simHz} onChange={e=>setSimHz(Number(e.target.value))}/></label><div><span>Velocidad estimada de banda</span><strong>{n(chosen.speedMMin*simHz/60,2)} m/min</strong><small>{simHz<40||simHz>60?'Fuera del intervalo de referencia 40–60 Hz. Requiere comprobación específica.':'Estimación proporcional. Confirmar deslizamiento y límites del conjunto.'}</small></div></div>

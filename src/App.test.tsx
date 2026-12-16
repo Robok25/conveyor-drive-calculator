@@ -41,20 +41,26 @@ describe('flujo completo de expediente',()=>{
   const printed={opener:null,document:{open:vi.fn(),write:vi.fn(),close:vi.fn()}};
   vi.spyOn(window,'open').mockReturnValue(printed as unknown as Window);
   await mount();await manualCase();
-  const variants=host.querySelectorAll<HTMLButtonElement>('.comparison-choice');expect(variants.length).toBeGreaterThan(1);
-  await act(async()=>variants[1].click());
-  expect(host.querySelector<HTMLSelectElement>('select[aria-label="Seleccionar motorreductor"]')?.value).not.toBe('');
+  const variants=host.querySelectorAll<HTMLButtonElement>('.comparison-choice');expect(variants.length).toBeGreaterThanOrEqual(1);
+  const powers=host.querySelector<HTMLSelectElement>('select[aria-label="Potencia del motor"]')!;
+  const ratios=host.querySelector<HTMLSelectElement>('select[aria-label="Relación del reductor"]')!;
+  expect(powers).not.toBeNull();expect(ratios).not.toBeNull();
+  const minHp=Number(powers.options[0].value);const chosenHp=Number(powers.options[1].value);
+  await select('Potencia del motor',String(chosenHp));
+  expect(Number(powers.value)).toBe(chosenHp);expect(chosenHp).toBeGreaterThan(minHp);
   await click('Agregar equipo al expediente');
   const saved=JSON.parse(localStorage.getItem('cdc-project-v2')!);
   expect(saved.saved).toHaveLength(1);
   expect(saved.saved[0].selectedRatio).toBeGreaterThan(0);
   expect(saved.saved[0].results.selected.ratio).toBe(saved.saved[0].selectedRatio);
-  await click('PDF profesional');
+  expect(saved.saved[0].results.selected.motorHp).toBe(chosenHp);
+  await click('PDF');
   expect(printed.document.write).toHaveBeenCalled();
   const report=printed.document.write.mock.calls[0][0] as string;
   expect(report).toContain('MOTORREDUCTOR ELEGIDO PARA PEDIMENTO');
   expect(report).toContain('Operación con variador de frecuencia');
   expect(report).toContain('EQ-01');
+  expect(report).not.toContain('Velocidad de banda a 40 Hz');
   expect(JSON.parse(localStorage.getItem('cdc-project-v2')!).saved).toHaveLength(1);
  });
  it('permite editar y duplicar un equipo y conserva dos propuestas',async()=>{
@@ -92,4 +98,22 @@ describe('flujo completo de expediente',()=>{
  it('no sobrescribe un expediente ilegible',async()=>{
   localStorage.setItem('cdc-project-v2','invalid');await mount();expect(host.textContent).toContain('No se pudo leer');expect(localStorage.getItem('cdc-project-v2')).toBe('invalid');
  });
+ it('permite elegir potencia y relación independientes dentro de límites válidos',async()=>{
+  await mount();await manualCase();await input('speedMMin','24');
+  const power=host.querySelector<HTMLSelectElement>('select[aria-label="Potencia del motor"]')!;
+  const ratio=host.querySelector<HTMLSelectElement>('select[aria-label="Relación del reductor"]')!;
+  expect(ratio.options.length).toBeGreaterThan(1);
+  const hp=Number(power.options[1].value);
+  const newRatio=Number(ratio.options[0].value);
+  await select('Potencia del motor',String(hp));
+  await select('Relación del reductor',String(newRatio));
+  expect(Number(ratio.value)).toBe(newRatio);
+  expect(host.textContent).toContain('Frecuencia para objetivo');
+  await click('Agregar equipo al expediente');
+  const result=JSON.parse(localStorage.getItem('cdc-project-v2')!).saved[0];
+  expect(result.results.selected.ratio).toBe(newRatio);
+  expect(result.results.selected.motorHp).toBeGreaterThanOrEqual(Number(power.options[0]?.value||0));
+  expect(result.results.selected.hzRequired).toBeLessThanOrEqual(60);
+ });
+
 });
