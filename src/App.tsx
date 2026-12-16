@@ -95,16 +95,16 @@ const BELTS=[
  {id:'s1000fft85',name:'Serie 1000 · Flat Friction Top, 85 mm',pitch:15.2,url:catalogUrl(1000,'flat-friction-top-85-mm')},
  {id:'s1000mwfft',name:'Serie 1000 · Mold to Width Flat Friction Top',pitch:15.2,url:catalogUrl(1000,'mold-to-width-flat-friction-top')},
  {id:'s1000nsrr',name:'Serie 1000 · Non Skid Raised Rib',pitch:15.2,url:catalogUrl(1000,'non-skid-raised-rib')},
- {id:'s1100fg',name:'Serie 1100 · Flush Grid',pitch:12.7,url:catalogUrl(1100,'flush-grid')},
- {id:'s1100ft',name:'Serie 1100 · Flat Top',pitch:12.7,url:catalogUrl(1100,'flat-top')},
- {id:'s1100pft',name:'Serie 1100 · Perforated Flat Top',pitch:12.7,url:catalogUrl(1100,'perforated-flat-top')},
- {id:'s1100ffg',name:'Serie 1100 · Flush Grid Friction Top',pitch:12.7,url:catalogUrl(1100,'flush-grid-friction-top')},
- {id:'s1100ffgni',name:'Serie 1100 · Flush Grid Friction Top, sin indentación',pitch:12.7,url:catalogUrl(1100,'flush-grid-friction-top-no-indent')},
- {id:'s1100ot',name:'Serie 1100 · ONEPIECE Live Transfer Flush Grid',pitch:12.7,url:catalogUrl(1100,'onepiece-live-transfer-flush-grid')},
- {id:'s1100fgn',name:'Serie 1100 · Flush Grid Nub Top',pitch:12.7,url:catalogUrl(1100,'flush-grid-nub-top')},
- {id:'s1100edt',name:'Serie 1100 · Embedded Diamond Top',pitch:12.7,url:catalogUrl(1100,'embedded-diamond-top')},
- {id:'s1100ct',name:'Serie 1100 · Cone Top',pitch:12.7,url:catalogUrl(1100,'cone-top')},
- {id:'s1100mfg',name:'Serie 1100 · Flush Grid Mold to Width 38/46 mm',pitch:12.7,url:catalogUrl(1100,'flush-grid-mold-to-width-38-mm-and-46-mm-wide')},
+ {id:'s1100fg',name:'Serie 1100 · Flush Grid',pitch:15.2,url:catalogUrl(1100,'flush-grid')},
+ {id:'s1100ft',name:'Serie 1100 · Flat Top',pitch:15.2,url:catalogUrl(1100,'flat-top')},
+ {id:'s1100pft',name:'Serie 1100 · Perforated Flat Top',pitch:15.2,url:catalogUrl(1100,'perforated-flat-top')},
+ {id:'s1100ffg',name:'Serie 1100 · Flush Grid Friction Top',pitch:15.2,url:catalogUrl(1100,'flush-grid-friction-top')},
+ {id:'s1100ffgni',name:'Serie 1100 · Flush Grid Friction Top, sin indentación',pitch:15.2,url:catalogUrl(1100,'flush-grid-friction-top-no-indent')},
+ {id:'s1100ot',name:'Serie 1100 · ONEPIECE Live Transfer Flush Grid',pitch:15.2,url:catalogUrl(1100,'onepiece-live-transfer-flush-grid')},
+ {id:'s1100fgn',name:'Serie 1100 · Flush Grid Nub Top',pitch:15.2,url:catalogUrl(1100,'flush-grid-nub-top')},
+ {id:'s1100edt',name:'Serie 1100 · Embedded Diamond Top',pitch:15.2,url:catalogUrl(1100,'embedded-diamond-top')},
+ {id:'s1100ct',name:'Serie 1100 · Cone Top',pitch:15.2,url:catalogUrl(1100,'cone-top')},
+ {id:'s1100mfg',name:'Serie 1100 · Flush Grid Mold to Width 38/46 mm',pitch:15.2,url:catalogUrl(1100,'flush-grid-mold-to-width-38-mm-and-46-mm-wide')},
  {id:'s1200ft',name:'Serie 1200 · Flat Top',pitch:36.6,url:catalogUrl(1200,'flat-top')},
  {id:'s1200fg',name:'Serie 1200 · Flush Grid',pitch:36.6,url:catalogUrl(1200,'flush-grid')},
  {id:'s1200ns',name:'Serie 1200 · Non Skid',pitch:36.6,url:catalogUrl(1200,'non-skid')},
@@ -163,14 +163,64 @@ const BELTS=[
  {id:'s10000nsp',name:'Serie 10000 · Non Skid Perforated',pitch:76.2,url:catalogUrl(10000,'non-skid-perforated')},
  {id:'s10000nsrr',name:'Serie 10000 · Non Skid Raised Rib',pitch:76.2,url:catalogUrl(10000,'non-skid-raised-rib')}
 ].sort((a,b)=>a.name.localeCompare(b.name,'es',{numeric:true}));
-type Mat={name:string;mass:number};type Gear={teeth:number;pitch:number;outer:number};
+type Mat={name:string;mass:number;widthM?:number};type Gear={teeth:number;pitch:number;outer:number};
+// Belt Finder manufacturer data, kg/m² unless widthM is specified.
+// Narrow molded-width belts: catalog kg/m divided by fixed physical width.
 const MATERIALS:Record<string,Mat[]>={
- s400fg:[{name:'Polipropileno / Enduralox PP',mass:8.89},{name:'Polietileno',mass:9.28},{name:'Acetal',mass:13.51}],
- s200fg:[{name:'Polipropileno',mass:6.83},{name:'Polietileno',mass:7.03}],
- s200oh:[{name:'Polipropileno',mass:5.08},{name:'Polietileno',mass:5.47}],
- s900fg:[{name:'Polipropileno',mass:3.70},{name:'Enduralox polipropileno',mass:3.70},{name:'Polietileno',mass:3.96},{name:'Acetal',mass:5.62},{name:'HSEC acetal',mass:5.62},{name:'Hi-Temp',mass:5.27},{name:'FR TPES',mass:5.81},{name:'HR nylon',mass:5.40},{name:'HHR nylon',mass:5.40},{name:'Polipropileno detectable A22',mass:4.35}],
- s1000ft:[{name:'Acetal',mass:7.57},{name:'Acetal LF2',mass:7.57},{name:'Polipropileno',mass:5.22},{name:'Polietileno',mass:5.42},{name:'HR nylon',mass:6.43}],
- s10000ft:[{name:'Acetal',mass:31.05},{name:'HSEC acetal',mass:31.05}]
+ s10000ft:[{name:"Acetal",mass:31.05},{name:"Acetal HSEC",mass:31.05}],
+ s10000nsp:[{name:"Acetal",mass:31.64},{name:"Acetal HSEC",mass:31.64}],
+ s1000fft:[{name:"Acetal — Friction Top gris/negro",mass:8.79},{name:"Acetal — Friction Top blanco/blanco",mass:8.79}],
+ s1000ft:[{name:"Acetal",mass:7.57},{name:"Acetal LF2",mass:7.57},{name:"Polipropileno",mass:5.22},{name:"Polietileno",mass:5.42},{name:"Nylon HR",mass:6.43}],
+ s1000hdir:[{name:"Acetal con rodillos alta densidad",mass:9.13}],
+ s1000ir:[{name:"Acetal con rodillos",mass:8.30}],
+ s100fg:[{name:"Polipropileno",mass:2.64},{name:"Polietileno",mass:2.83},{name:"Acetal",mass:3.81},{name:"Acetal HSEC",mass:3.81}],
+ s1100ffg:[{name:"Polipropileno — fricción gris/gris",mass:5.76},{name:"Polipropileno — fricción gris/negro",mass:5.76},{name:"Polipropileno — fricción blanco/blanco",mass:5.76},{name:"Polipropileno — fricción azul/azul",mass:5.76}],
+ s1100fg:[{name:"Polipropileno",mass:3.95},{name:"Polietileno",mass:4.25},{name:"Acetal",mass:5.80},{name:"Acetal HSEC",mass:5.80},{name:"FR TPES",mass:6.34},{name:"Nylon HHR",mass:5.57},{name:"Nylon HR",mass:5.22},{name:"Polipropileno UV",mass:3.98},{name:"Polipropileno detectable A22",mass:5.08},{name:"UVFR",mass:7.67},{name:"PK",mass:5.08}],
+ s1100ft:[{name:"Polipropileno",mass:4.40},{name:"Polietileno",mass:4.69},{name:"Nylon HR",mass:5.61},{name:"Nylon HHR",mass:5.74},{name:"Acetal",mass:6.35},{name:"Acetal detectable rayos X",mass:7.81},{name:"Polipropileno detectable A22",mass:5.32},{name:"PK",mass:5.57}],
+ s1100pft:[{name:"Acetal",mass:6.35}],
+ s1200fg:[{name:"Compuesto polipropileno",mass:14.01}],
+ s1200ft:[{name:"Compuesto polipropileno",mass:15.45},{name:"Compuesto polipropileno EC",mass:15.66}],
+ s1400fft:[{name:"Polipropileno — fricción gris/gris",mass:12.79},{name:"Polipropileno — fricción gris/negro",mass:12.79},{name:"Polipropileno — fricción blanco/blanco",mass:12.79},{name:"Polipropileno — fricción negro TPV",mass:12.79},{name:"Polietileno — fricción negro/negro",mass:13.18}],
+ s1400fg:[{name:"Polipropileno — varilla polipropileno",mass:7.86},{name:"Polipropileno — varilla nylon",mass:8.10},{name:"Acetal — varilla nylon",mass:12.30}],
+ s1400ft:[{name:"Acetal",mass:13.43},{name:"Polipropileno",mass:9.03},{name:"Nylon HHR",mass:11.33},{name:"Acetal HSEC",mass:13.13}],
+ s1400oft:[{name:"Polipropileno — fricción gris/negro",mass:11.18}],
+ s1400rt:[{name:"Acetal con rodillos",mass:28.47}],
+ s1500fg:[{name:"Polipropileno — varilla PP",mass:2.12},{name:"Polipropileno — varilla acetal",mass:2.40},{name:"PK",mass:3.54},{name:"Nylon HR",mass:2.83},{name:"Nylon HHR",mass:2.83},{name:"Acetal",mass:3.56},{name:"Acetal detectable",mass:3.35},{name:"Polipropileno detectable A22",mass:2.78},{name:"Acetal detectable rayos X",mass:3.66},{name:"LMAR",mass:2.83}],
+ s1500fge:[{name:"Nylon HR",mass:2.83},{name:"LMAR",mass:2.83}],
+ s1600mr:[{name:"Polipropileno",mass:5.54},{name:"Acetal",mass:8.32}],
+ s1600mt:[{name:"Acetal",mass:6.84},{name:"Polipropileno",mass:4.59},{name:"LMAR",mass:5.76}],
+ s1600nt:[{name:"Polipropileno",mass:5.52},{name:"Polietileno",mass:5.76},{name:"Acetal",mass:8.49},{name:"Acetal detectable rayos X",mass:9.81}],
+ s1600ohft:[{name:"Polipropileno",mass:5.13},{name:"Polietileno",mass:5.37},{name:"Acetal",mass:7.71},{name:"Hi-Temp",mass:7.52},{name:"Acetal detectable rayos X",mass:9.35},{name:"PK",mass:6.79}],
+ s1700fg:[{name:"Nylon AR",mass:10.78},{name:"Nylon detectable",mass:11.13},{name:"Low Wear Plus",mass:12.50}],
+ s1700fgnt:[{name:"Nylon FDA",mass:10.78},{name:"Polipropileno Easy Release Traceable",mass:8.98},{name:"Low Wear Plus",mass:12.60}],
+ s1800ft:[{name:"Polipropileno",mass:10.06},{name:"Acetal",mass:16.40},{name:"Acetal detectable rayos X",mass:18.41},{name:"PK",mass:14.74},{name:"PK detectable rayos X",mass:17.19}],
+ s1800mt:[{name:"Polipropileno",mass:7.03},{name:"Acetal UV",mass:11.08},{name:"Polietileno",mass:7.32},{name:"Nylon",mass:8.84}],
+ s200fg:[{name:"Polipropileno",mass:6.83},{name:"Polietileno",mass:7.03}],
+ s200oh:[{name:"Polipropileno",mass:5.08},{name:"Polietileno",mass:5.47}],
+ s400fg:[{name:"Polipropileno",mass:8.89},{name:"Polietileno",mass:9.28},{name:"Acetal",mass:13.51}],
+ s400ft:[{name:"Polipropileno",mass:8.82},{name:"Polietileno",mass:9.28},{name:"Acetal",mass:13.38}],
+ s4500fg:[{name:"Polipropileno — varilla nylon",mass:7.52},{name:"Polipropileno — varilla polipropileno",mass:7.52}],
+ s4500ft:[{name:"Acetal",mass:14.96},{name:"Acetal HSEC",mass:15.04},{name:"AC/EC",mass:15.04},{name:"Polipropileno",mass:9.62},{name:"Polipropileno Easy Release Traceable",mass:11.03}],
+ s4500ns:[{name:"Acetal",mass:15.09},{name:"Acetal HSEC",mass:15.14},{name:"AC/EC",mass:15.14},{name:"Polipropileno",mass:9.67}],
+ s560ft:[{name:"Acetal — varilla acetal",mass:5.27},{name:"Acetal — varilla LMAR",mass:4.44},{name:"LMAR",mass:4.24},{name:"PK — varilla PK",mass:4.14},{name:"PK — varilla acetal",mass:4.29},{name:"Detectable MX",mass:6.05},{name:"FR TPES",mass:5.32}],
+ s570ft:[{name:"Acetal",mass:5.96},{name:"Acetal HSEC",mass:6.10}],
+ s800fg:[{name:"Polipropileno",mass:7.08},{name:"Polietileno",mass:7.96},{name:"Acetal",mass:10.99},{name:"Polipropileno detectable A22",mass:8.35},{name:"ChemBlox",mass:13.82}],
+ s800ft:[{name:"Polipropileno",mass:8.66},{name:"Polietileno",mass:9.13},{name:"Acetal",mass:13.43},{name:"Nylon — varilla polietileno",mass:11.33},{name:"Nylon — varilla nylon",mass:11.43},{name:"Polipropileno detectable A22",mass:10.79}],
+ s800mt:[{name:"Polipropileno",mass:7.86}],
+ s800nt:[{name:"Polipropileno",mass:9.26},{name:"Polietileno",mass:9.80},{name:"Acetal",mass:14.40},{name:"Nylon",mass:12.26}],
+ s800ohft:[{name:"Polipropileno",mass:7.96},{name:"Polietileno",mass:8.30},{name:"Acetal",mass:12.30},{name:"PK",mass:11.03},{name:"Acetal detectable por rayos X",mass:14.94}],
+ s888ms:[{name:"Polipropileno Enduralox — varilla inox",mass:11.70}],
+ s9000fg:[{name:"PVDF",mass:7.64},{name:"Polipropileno",mass:4.00},{name:"Acetal",mass:5.57}],
+ s900fg:[{name:"Polipropileno",mass:3.70},{name:"Polipropileno Enduralox",mass:3.70},{name:"Polietileno",mass:3.96},{name:"Acetal",mass:5.62},{name:"Acetal HSEC",mass:5.62},{name:"Hi-Temp",mass:5.27},{name:"FR TPES",mass:5.81},{name:"Nylon HR",mass:5.40},{name:"Nylon HHR",mass:5.40},{name:"Polipropileno detectable A22",mass:4.35}],
+ s900fir:[{name:"Polipropileno",mass:3.71},{name:"Acetal",mass:5.61}],
+ s900ft:[{name:"Polipropileno",mass:4.69},{name:"Polietileno",mass:4.95},{name:"Acetal",mass:7.30},{name:"Acetal HSEC",mass:7.30},{name:"Nylon HR",mass:6.80},{name:"Nylon HHR",mass:6.80},{name:"Polipropileno detectable A22",mass:10.79}],
+ s900mt:[{name:"Acetal",mass:6.79},{name:"Polipropileno",mass:4.55},{name:"Polietileno",mass:4.84}],
+ s900nt:[{name:"Polipropileno",mass:4.78}],
+ s900ofg:[{name:"Polipropileno",mass:3.71},{name:"Acetal",mass:5.37},{name:"Nylon HR",mass:4.98},{name:"Nylon HHR",mass:5.08}],
+ s900og:[{name:"Polipropileno",mass:3.95},{name:"Polietileno",mass:4.09},{name:"Acetal",mass:6.14}],
+ s900rr:[{name:"Polipropileno",mass:5.21},{name:"Polipropileno Enduralox",mass:5.21},{name:"Polietileno",mass:5.57},{name:"Acetal",mass:8.19},{name:"Acetal HSEC",mass:8.19},{name:"Nylon HHR",mass:7.80}],
+ s900mfg:[{name:"Polipropileno 83 mm",mass:5.542169,widthM:0.083},{name:"Acetal 83 mm",mass:7.469880,widthM:0.083},{name:"Polipropileno 114 mm",mass:5.087719,widthM:0.114},{name:"Acetal 114 mm",mass:7.017544,widthM:0.114},{name:"Polipropileno 191 mm",mass:4.607330,widthM:0.191},{name:"Acetal 191 mm",mass:6.596859,widthM:0.191},{name:"Acetal 85 mm",mass:6.705882,widthM:0.085}],
+ s1000mw:[{name:"Acetal 29 mm",mass:7.586207,widthM:0.029},{name:"Acetal 37 mm",mass:7.567568,widthM:0.037},{name:"Acetal 46 mm",mass:7.608696,widthM:0.046},{name:"Acetal 55 mm",mass:7.636364,widthM:0.055}],
 };
 const GEARS:Record<string,{url:string;items:Gear[]}>={
  s200fg:{url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-200/molded-sprockets',items:[{teeth:6,pitch:102,outer:99},{teeth:10,pitch:163,outer:163},{teeth:16,pitch:257,outer:262}]},
@@ -329,21 +379,22 @@ export default function App(){
   <option value="manual">No aparece en el catálogo · ingresar datos manualmente</option>{BELTS.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
  </select><small>{selectedBelt?'Paso '+selectedBelt.pitch+' mm cargado del catálogo.':'En modo manual captura paso, peso por área y dientes del sprocket desde la ficha técnica.'}</small>{selectedBelt&&<a href={selectedBelt.url} target="_blank" rel="noreferrer">Abrir ficha oficial de esta banda</a>}</label>
  {selectedBelt&&<div className="catalog-grid">
-  <label className="field"><span>Material de la banda</span><select className="textcontrol" value={selectedMaterialName||''} onChange={e=>{const m=selectedMaterials.find(v=>v.name===e.target.value);setS(p=>({...p,x:{...p.x,beltSurfaceMassKgPerM2:m?.mass||0},source:p.source.replace(/ · Material: [^·]+ · Varilla: [^·]+/,'')+(m?' · Material: '+m.name+' · Varilla: estándar del fabricante':'')}));}}>
-   <option value="">Selecciona material · peso de ficha manual</option>{selectedMaterials.map(m=><option key={m.name} value={m.name}>{m.name}</option>)}
-  </select>{selectedMaterial&&<small className="autofill-note">Peso de banda autocompletado: {selectedMaterial.mass} kg/m² · bloqueado</small>}{!selectedMaterial&&<small>Este modelo requiere el peso por área de la ficha del material elegido.</small>}</label>
+  <label className="field"><span>Material de la banda</span><select className="textcontrol" value={selectedMaterialName||''} onChange={e=>{const m=selectedMaterials.find(v=>v.name===e.target.value);setS(p=>({...p,x:{...p.x,beltSurfaceMassKgPerM2:m?.mass||0,...(m?.widthM?{widthM:m.widthM}:{})},source:p.source.replace(/ · Material: [^·]+ · Varilla: [^·]+/,'')+(m?' · Material: '+m.name+' · Varilla: estándar del fabricante':'')}));}}>
+   <option value="">Sin ficha de peso para esta combinación · captura manual</option>{selectedMaterials.map(m=><option key={m.name} value={m.name}>{m.name}</option>)}
+  </select>{selectedMaterial&&<small className="autofill-note">Peso documentado: {selectedMaterial.mass.toFixed(3)} kg/m² · bloqueado{selectedMaterial.widthM?' · Ancho moldeado '+(selectedMaterial.widthM*1000).toFixed(0)+' mm · bloqueado':''}</small>}{!selectedMaterial&&<small>{selectedMaterials.length?'Elige una configuración verificada o introduce el peso de otra variante desde su ficha.':'Aún no se obtuvo una tabla de peso verificable para esta referencia. Ingresa el material y el peso de su ficha; no se asume el peso de otra banda.'}</small>}</label>
   {availableGears&&<label className="field"><span>Tamaño de sprocket motriz</span><select className="textcontrol" value={lockedSprocket?String(lockedSprocket):''} onChange={e=>{const teeth=Number(e.target.value);setS(p=>({...p,x:{...p.x,sprocketTeeth:teeth},source:p.source.replace(/ · Sprocket catalogado: \d+/,'')+(teeth?' · Sprocket catalogado: '+teeth:'')}));}}>
    <option value="">Selecciona tamaño</option>{availableGears.items.map(g=><option key={g.teeth} value={g.teeth}>{g.teeth} dientes · Ø primitivo {g.pitch} mm</option>)}
   </select><small>{lockedSprocket?'Dientes cargados del catálogo · bloqueados.':'Los dientes determinan la velocidad lineal.'} <a href={availableGears.url} target="_blank" rel="noreferrer">Ver sprockets</a></small></label>}
  </div>}
  <div className="section-heading"><span className="section-number">02</span><div><h4>Datos del transportador</h4><p>Medidas, carga y velocidad que normalmente se conocen en planta.</p></div></div>
- <div className="fieldgrid core-fields">{fields.filter(f=>basicFieldKeys.has(f.key)).map(f=><FieldControl key={f.key} f={f} value={x[f.key]} onChange={v=>change(f.key,v)}/>)}</div>
+ <div className="fieldgrid core-fields">{fields.filter(f=>basicFieldKeys.has(f.key)).map(f=><FieldControl key={f.key} f={f} value={x[f.key]} onChange={v=>change(f.key,v)} disabled={f.key==='widthM'&&!!selectedMaterial?.widthM}/>)}</div>
  {(beltManual||!selectedMaterial||!lockedSprocket)&&<details className="manual-data" open={beltManual||!selectedMaterial||!lockedSprocket}><summary>{beltManual?'Datos de banda y sprocket':'Completar datos sin catálogo'}</summary><p>{beltManual?'La banda no está seleccionada del catálogo; introduce los datos indicados en su ficha.':'Este dato no está disponible para la variante elegida. Los demás valores autocompletados permanecen bloqueados.'}</p><div className="fieldgrid manual-fields">
   {(beltManual||!selectedMaterial)&&<FieldControl f={fields.find(f=>f.key==='beltSurfaceMassKgPerM2')!} value={x.beltSurfaceMassKgPerM2} onChange={v=>change('beltSurfaceMassKgPerM2',v)} disabled={!!selectedMaterial}/>}
   {beltManual&&<FieldControl f={fields.find(f=>f.key==='beltPitchMm')!} value={x.beltPitchMm} onChange={v=>change('beltPitchMm',v)}/>}
   {(beltManual||!availableGears||!lockedSprocket)&&<FieldControl f={fields.find(f=>f.key==='sprocketTeeth')!} value={x.sprocketTeeth} onChange={v=>change('sprocketTeeth',v)} disabled={!!lockedSprocket}/>}
  </div></details>}
  <div className="assumptions-hint"><Info size={17}/><span>El modelo aplica supuestos estándar de fricción, eficiencia y arranque. Consulta el desglose técnico para verlos y revisar si describen tu equipo.</span></div>
+ {selectedBelt&&!selectedMaterial&&<label className="field calculationname"><span>Material / varilla de ficha (captura manual)</span><input className="textcontrol" value={s.source.match(/ · Material manual: ([^·]+)/)?.[1]?.trim()||''} onChange={e=>setS(p=>({...p,source:p.source.replace(/ · Material manual: [^·]+/,'')+(e.target.value?' · Material manual: '+e.target.value:'')}))} placeholder="Ej. Polipropileno · varilla de polietileno"/></label>}
  <div className="fieldgrid meta-fields">{!selectedBelt&&<label className="field"><span>Referencia de banda / sprocket</span><input className="textcontrol" value={s.source} onChange={e=>set({source:e.target.value})} placeholder="Fabricante, modelo y ficha técnica"/></label>}<label className="field"><span>Condiciones de operación</span><input className="textcontrol" value={s.duty} onChange={e=>set({duty:e.target.value})} placeholder="Horas al día, arranques frecuentes, ambiente"/></label></div>
  {validation.errors.length>0&&<div className="errorbox" role="alert">{validation.errors.map(e=><p key={e}>{e}</p>)}</div>}
  <div className="actionrow"><button className="savecalc" disabled={!r} onClick={()=>{setShowDetails(true);setAction('Cálculo actualizado. Revisa los criterios en resultados.');}}><CheckCircle2 size={17}/> Calcular y verificar</button><button className="secondaryaction" disabled={!r} onClick={save}><Save size={17}/>{editId?'Actualizar cálculo':'Guardar cálculo'}</button>{editId&&<button className="secondaryaction" onClick={()=>{setEditId(null);set({tag:''});}}>Cancelar edición</button>}</div>

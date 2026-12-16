@@ -35,4 +35,26 @@ describe('expediente y seguridad de la interfaz',()=>{
  it('relación comercial incompatible y datos ausentes tienen estado explícito',async()=>{
   localStorage.setItem('cdc-project-v2',JSON.stringify({x:{...DEFAULT_INPUT,speedMMin:1},saved:[],verify:true}));await mount();expect(host.textContent).toContain('Propuesta para variador de frecuencia');expect(host.textContent).toContain('NO EVALUABLE');
  });
+ it('carga peso y paso correctos para Serie 1100 y protege datos de catálogo',async()=>{
+  await mount();
+  const selects=host.querySelectorAll<HTMLSelectElement>('select');
+  await act(async()=>{selects[0].value='s1100fg';selects[0].dispatchEvent(new Event('change',{bubbles:true}));});
+  expect(host.textContent).toContain('Paso 15.2 mm');
+  const material=host.querySelector<HTMLSelectElement>('.catalog-grid select')!;
+  await act(async()=>{material.value='Polietileno';material.dispatchEvent(new Event('change',{bubbles:true}));});
+  expect(host.textContent).toContain('Peso documentado: 4.250 kg/m²');
+  expect(host.querySelector<HTMLInputElement>('#beltSurfaceMassKgPerM2')).toBeNull();
+ });
+ it('ancho moldeado bloqueado y masa superficial calculada desde kg por metro',async()=>{
+  await mount();
+  const belt=host.querySelector<HTMLSelectElement>('.full-field select')!;
+  await act(async()=>{belt.value='s1000mw';belt.dispatchEvent(new Event('change',{bubbles:true}));});
+  const material=host.querySelector<HTMLSelectElement>('.catalog-grid select')!;
+  await act(async()=>{material.value='Acetal 37 mm';material.dispatchEvent(new Event('change',{bubbles:true}));});
+  expect(host.querySelector<HTMLInputElement>('#widthM')?.disabled).toBe(true);
+  expect(host.querySelector<HTMLInputElement>('#widthM')?.value).toBe('0.037');
+  expect(host.textContent).toContain('Ancho moldeado 37 mm');
+  expect(host.textContent).toContain('Peso documentado: 7.568 kg/m²');
+ });
+
 });
