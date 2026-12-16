@@ -3,6 +3,7 @@ import {Calculator,Download,RotateCcw,Info,Gauge,Zap,Settings2,Save,Trash2,FileT
 import {calculateDrive,validateInput,verifyCommercial,MODEL_VERSION} from './calculations/drive';
 import {exportPdf,exportCsv,exportProject,exportExcel,resultRows,n,type SavedCalculation} from './export/exportPdf';
 import {DEFAULT_INPUT,EMPTY_COMMERCIAL,type ConveyorInput,type CommercialInput,type DriveResults} from './types';
+import automaticMass from './catalog/intraloxMassAuto.json';
 
 // Catálogo de estilos rectos de Intralox. Se registra el estilo como selección
 // independiente porque materiales, ancho y accesorios cambian entre variantes.
@@ -348,7 +349,8 @@ export default function App(){
  const [loaded]=useState(readState);const [s,setS]=useState<State>(loaded.data);const [notice,setNotice]=useState(loaded.notice);const [storageError,setStorageError]=useState('');const [allowStorage,setAllowStorage]=useState(!loaded.blocked);const lastValidInput=useRef(loaded.data.x);const [showDetails,setShowDetails]=useState(false);const [editId,setEditId]=useState<string|null>(null);const [action,setAction]=useState('');const fileRef=useRef<HTMLInputElement>(null);
  const set=(patch:Partial<State>)=>setS(p=>({...p,...patch}));
  const x=s.x;const selectedBelt=BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'));
- const selectedMaterials=selectedBelt?MATERIALS[selectedBelt.id]||[]:[];
+ const fromOfficial=(automaticMass as Record<string,Mat[]>)[selectedBelt?.id||''];
+ const selectedMaterials=selectedBelt?(fromOfficial?.length?fromOfficial:MATERIALS[selectedBelt.id]||[]):[];
  const selectedSeries=selectedBelt?Number(selectedBelt.id.match(/\d+/)?.[0]):0;
  const availableGears=selectedBelt?GEARS[selectedBelt.id]||GEARS_BY_SERIES[selectedSeries]:undefined;
  const selectedMaterialName=s.source.match(/ · Material: ([^·]+) · Varilla:/)?.[1]?.trim();
