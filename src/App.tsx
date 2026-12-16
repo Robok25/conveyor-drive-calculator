@@ -380,7 +380,6 @@ export default function App(){
   const belt=BELTS.find(b=>item.source.startsWith('Intralox '+b.name+' —'));
   setManufacturer(belt?'intralox':'manual');setSeries(belt?String(Number(belt.id.match(/\d+/)?.[0])):'');setS(prev=>({...prev,x:{...item.input},source:item.source,duty:item.duty,tag:duplicate?item.tag+'-COPIA':item.tag}));
   setSelectionRatio(item.selectedRatio??item.results.selected?.ratio??null);setEditId(duplicate?null:item.id);setShowErrors(false);setStatus(duplicate?'Copia cargada como equipo nuevo.':'Editando '+item.tag+'.');
-  window.scrollTo?.({top:0,behavior:'smooth'});
  }
  function exp(which:'pdf'|'csv'|'xlsx'|'json'){
   try{const p={projectName:s.projectName};if(which==='pdf')exportPdf(p,records);else if(which==='csv')exportCsv(p,records);else if(which==='json')exportProject(p,records);else void exportExcel(p,records).catch(e=>setStatus(String(e)));setStatus('Exportación iniciada. El expediente no se modifica.');}catch(e){setStatus(e instanceof Error?e.message:'No se pudo exportar.');}

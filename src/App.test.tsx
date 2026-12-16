@@ -76,7 +76,7 @@ describe('flujo completo de expediente',()=>{
  });
  it('catalogo Intralox carga serie, modelo, material y sprocket, y bloquea ancho fijo',async()=>{
   await mount();await select('Fabricante','intralox');await select('Serie','1000');await select('Modelo','s1000mw');
-  expect(host.textContent).toContain('Paso de');const selectMaterial=host.querySelector<HTMLSelectElement>('select[aria-label="Material"]')!;
+  expect(host.textContent).toContain('paso de');const selectMaterial=host.querySelector<HTMLSelectElement>('select[aria-label="Material"]')!;
   const m=[...selectMaterial.options].find(x=>x.value.startsWith('Acetal 37 mm'));expect(m).toBeDefined();
   await select('Material',m!.value);
   expect(host.querySelector<HTMLInputElement>('#widthM')?.disabled).toBe(true);
