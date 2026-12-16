@@ -1,12 +1,9 @@
-# Referencias técnicas recomendadas
+# Referencias técnicas y trazabilidad
 
-Consultar la edición vigente y los datos oficiales correspondientes al componente real.
+- [Intralox — Engineering Manuals, banda modular](https://www.intralox.com/resources/engineering-manual): geometría, criterios de banda, tracción y componentes. Seleccionar manual de la serie y revisión real.
+- [Habasit — Engineering Guide 6031](https://www.habasit.com/-/media/Project/Habasit/NewWebsite/Downloads/Products/Plastic-modular-belts/6031BROMOD-en0421HQR.pdf): cálculo de tracción, fricción de soportes, acumulación y efecto poligonal.
+- [SEW-EURODRIVE — DriveConfigurator](https://www.seweurodrive.com/os/igpf/): torque de operación, torque nominal, factor de servicio específico de fabricante.
+- [SEW — Consideraciones térmicas y mecánicas](https://blog.seweurodrive.com/hubfs/Online%20Support/Technical%20Notes/GM%20-%20General%20Mechanical/GM-041-03.pdf): revisar capacidad mecánica y térmica de reductores.
+- CEMA e ISO 5048: referencias para transportadores convencionales de banda y rodillos de apoyo; no asumir que sus modelos aplican directamente a una banda modular de plástico.
 
-1. CEMA, *Belt Conveyors for Bulk Materials* — cálculo de resistencias, potencia, tensiones y componentes de transportadores de banda.
-2. ISO 5048, *Continuous mechanical handling equipment — Belt conveyors with carrying idlers — Calculation of operating power and tensile forces*.
-3. Habasit, Engineering Guide — diseño, selección y cálculo de bandas transportadoras.
-4. Intralox, Engineering Manual — selección y cálculo de bandas modulares plásticas.
-5. Regal Rexnord / Rexnord, documentación TableTop y MatTop — cadenas modulares, sprockets y criterios de aplicación.
-6. Sumitomo Drive Technologies, *Hyponic Gearmotor and Reducer Catalog v13* — selección por método A/B, clasificación AGMA, tablas de motorreductores trifásicos 50/60 Hz, cargas en voladizo y dimensiones. [Catálogo oficial](https://us.sumitomodrive.com/sites/default/files/2026-01/hyponic_gearmotor_and_reducer_catalog_v13_web.pdf).\n7. SEW-EURODRIVE, NORD y Bonfiglioli — catálogos y manuales de motorreductores, factores de servicio, cargas radiales y térmicas.
-
-Para cada componente de catálogo que se agregue en versiones futuras, guardar fabricante, familia, modelo, documento, revisión/fecha, unidades y enlace de origen. No cargar capacidades comerciales sin fuente verificable.
+Los coeficientes de fricción, eficiencias, dimensiones y capacidades son datos del fabricante, no tablas universales. Las listas de HP/relaciones son orientativas y no constituyen un catálogo. No se afirma cumplimiento normativo. Para cada dato comercial conservar modelo, referencia, fecha/revisión, unidades, temperatura y régimen aplicable. No se distribuyen datos propietarios no verificados.

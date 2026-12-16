@@ -1,85 +1,49 @@
-# Modelo de cálculo — Conveyor de banda modular
+# Modelo 2.0 — Dimensionamiento preliminar de banda modular recta
 
-La estructura y los parámetros de entrada siguen la hoja proporcionada por el usuario: **Calculadora_Motorreductor_Conveyor.xlsx**. Las fórmulas se han trasladado a la aplicación web y se detallan aquí para poder verificarlas.
+## Alcance
 
-## 1. Datos de entrada
-- Largo entre centros L (m)
-- Ancho útil de banda W (m)
-- Peso máximo simultáneo de producto m_prod (kg)
-- Peso unitario de banda w_banda (kg/m²)
-- Velocidad lineal v (m/min)
-- Inclinación alpha (grados)
-- Número de dientes del sprocket motriz Z
-- Paso de banda / sprocket P (mm)
-- Coeficiente de fricción banda-guía mu
-- Velocidad nominal del motor n_motor (rpm)
-- Relación externa i_ext (1:1 cuando el reductor acopla directamente)
-- Eficiencia dinámica del reductor eta_red
-- Eficiencia mecánica de transmisión/chumaceras eta_mec
-- Factor de servicio FS
+Sistema de unidades: m, kg, m/min, N, N·m, kW, HP mecánico. Transporte recto con dos ramales aproximadamente paralelos, un accionamiento, sprockets compatibles, carga total simultánea. El modelo NO constituye selección de catálogo, certificación de seguridad ni liberación de fabricación. Los valores precargados son un ejemplo, no propiedades garantizadas.
 
-## 2. Cinemática
-Diámetro de paso del sprocket:
-Dp = P / [sen(pi / Z) * 1000] (m)
+## Geometría y cinemática media
 
-Velocidad de banda: v_s = v / 60 (m/s)
+Con paso p en m y Z dientes, avance por vuelta A = p Z, diámetro primitivo geométrico Dp = p/sen(π/Z), radio equivalente medio r = A/(2π). RPM de flecha n = v/A con v en m/min. Relación externa i_ext = n_salida/n_flecha. RPM de salida requeridas = n i_ext. Relación teórica i = n_motor/n_salida. Para una relación candidata i_c, n_salida = n_motor/i_c y v_real = n_salida A/i_ext. Se usa avance medio, no circunferencia geométrica, para conservar la potencia media. La acción poligonal y el torque instantáneo requieren análisis separado.
 
-Velocidad requerida en la flecha del conveyor: n_conv = v / (pi * Dp) (rpm)
+## Banda y resistencias
 
-Velocidad requerida a la salida del reductor: n_sal = n_conv * i_ext
+Longitud estimada = techo((2L + A)/p) p para igual número de dientes en ambos sprockets, dos tramos rectos y sin catenaria adicional. La longitud real ingresada sustituye esa aproximación. Masa de banda m_b = longitud × ancho × masa superficial. Masa recta por ramal m_r = L × ancho × masa superficial.
 
-Relación teórica del reductor: i_teo = n_motor / n_sal
+Sea m_p la carga simultánea de producto y m_a la porción acumulada (0 ≤ m_a ≤ m_p). Para el ángulo α: 
+- F_superior = (m_r + m_p) g cos α μ_superior.
+- F_retorno = m_r g cos α μ_retorno.
+- F_acum = m_a g cos α μ_producto.
+- F_gravedad = m_p g sen α.
+- F_total = F_superior + F_retorno + F_acum + F_gravedad + F_extra.
+- F_extra es resistencia medida o estimada adicional independiente; no duplicar pérdidas.
 
-La relación comercial sugerida es la más cercana entre 5, 7.5, 10, 15, 20, 25, 30, 40, 50, 60, 80 y 100. Se calcula la velocidad real y su desviación respecto a la velocidad solicitada.
+Se presupone que la carga y su componente gravitacional son transmitidas a la banda; si topes, guías, acumulación con carga estacionaria u otros soportes alteran el camino de carga, revisar el modelo físico. Los arcos y catenaria se cuentan como masa móvil, no como superficie apoyada sobre guías. No incluye fuerzas de catenaria, arrastre de articulaciones, curvas, desgaste ni pretensión; ingresar resistencia adicional sustentada o analizar con fabricante. Los coeficientes de fricción deben obtenerse de fichas o mediciones a condiciones reales.
 
-## 3. Masa y cargas
-Área de banda (ida + retorno): A_banda = 2 * L * W
+## Régimen, potencia y torque
 
-Masa total de banda: m_banda = A_banda * w_banda
+F_total > 0: motorización; F_total < 0: carga impulsora / frenado potencial; F_total ≈ 0: sin demanda estacionaria positiva. En ambos últimos casos no se ofrece una combinación motriz de referencia. Para descenso, el torque signado mostrado aguas arriba es ideal sin pérdidas inversas; no existe potencia motriz afirmada. Incluso un descenso con fuerza neta positiva puede requerir retención o frenado; analizar fallos, carga variable y parada.
 
-Masa móvil estimada: m_total = m_prod + m_banda
+En régimen motriz:
+- T_flecha = F_total r.
+- T_salida = T_flecha/(i_ext η_ext).
+- P_motor = F_total (v/60)/(1000 η_ext η_red).
+- T_diseño = T_salida FS_diseño.
+- P_diseño continua = P_motor FS_diseño.
+El factor de diseño de carga no es el factor de servicio de catálogo.
 
-Fuerza por fricción: F_fric = m_total * 9.81 * cos(alpha) * mu
+## Arranque y selección
 
-Fuerza adicional por inclinación: F_inc = m_prod * 9.81 * sen(alpha)
+F_arranque = factor inicial × (F_superior + F_retorno + F_acum) + F_gravedad + F_extra + (m_p + m_b + m_eq) a, con a = v_real/(60 t_acel), aceleración lineal ideal; m_eq es suma de inercias equivalentes J (ω/v)² a velocidad lineal. El valor inicial de 0 kg no incluye inercias giratorias. Torque de arranque referido a salida mediante el mismo modelo de eficiencia motriz. No calcula pico de fricción estática medido, capacidad eléctrica de arranque, tiempo de parada, torque inverso ni ciclos térmicos.
 
-Fuerza tangencial total: F_e = F_fric + F_inc
+Para cada relación orientativa o manual, se calcula la velocidad efectiva y se descarta si supera la tolerancia ingresada. A esa velocidad se recalculan potencia continua de diseño y torque de arranque. Se dimensiona conservadoramente un motor cuya potencia nominal estimada cubra ambas demandas (torque nominal equivalente a RPM de operación, no curva de arranque real). Se evalúa T_disponible = P_motor_nom × 1000/(2π n_motor/60) × i_c × η_red. Margen = T_disponible / max(T_diseño,T_arranque) − 1. Se elige el candidato elegible de menor error absoluto; si no existe, no hay recomendación. Las listas de relaciones y HP son escalones orientativos, no garantía de disponibilidad. No se extrapolan motores superiores al máximo de la lista. Confirmar curvas motor/variador, torque térmico y mecánico reales.
 
-El modelo reproduce la simplificación de la hoja: la fricción se aplica a la masa total de banda ida/retorno más el producto; la componente gravitacional se aplica al peso del producto. No incluye resistencias adicionales de retorno, curvas, raspadores, tensión inicial, acumulación, etc. Para descensos, el signo de F_inc puede ser negativo; se debe revisar la necesidad de frenado o retención.
+## Verificación comercial
 
-## 4. Torque y potencia
-Torque requerido en flecha del conveyor: T_conv = F_e * (Dp / 2)
+Ingreso manual con fuente y condiciones de servicio: potencia del motor, RPM reales de salida, torque continuo del reductor, torque pico admisible del conjunto, factores de catálogo requerido y declarado según mismo método, potencia térmica admisible a la salida, cargas radiales/axiales requeridas y admisibles en las condiciones reales. Se recalcula potencia y arranque a las RPM ingresadas. La potencia nominal y el torque nominal de salida estimado se comparan con la demanda continua con factor de diseño; el torque pico se compara contra la demanda estimada de arranque. Las capacidades radial/axial dependen de posición, dirección y combinación; valores deben estar determinados por el fabricante. Capacidad térmica compara carga de operación con potencia admisible documentada. Sin dato: NO EVALUABLE. Se conserva una verificación parcial incluso si todas las magnitudes conocidas cumplen: freno, seguridad y retención no evaluados. No sustituye un cálculo de capacidad de banda ni una selección de fabricante.
 
-Torque requerido a la salida del reductor: T_red = T_conv / (i_ext * eta_mec)
+## Límites
 
-**Ajuste respecto a la hoja:** la fórmula original dividía únicamente entre i_ext. La aplicación también considera eta_mec para que el torque aguas arriba de la transmisión externa incluya sus pérdidas. La eficiencia del reductor no se vuelve a aplicar aquí porque T_red es el torque requerido en su eje de salida; eta_red se incluye en la potencia de motor.
-
-Eficiencia total: eta_total = eta_red * eta_mec
-
-Potencia mínima de motor: P_kW = (F_e * v_s) / (1000 * eta_total)
-
-Potencia en HP: P_HP = P_kW * 1.34102
-
-## 5. Selección con factor de servicio
-Torque de diseño: T_dis = T_red * FS
-
-Potencia de diseño: P_dis_HP = P_HP * FS
-
-El motor comercial sugerido es el siguiente escalón de esta serie: 0.25, 0.33, 0.5, 0.75, 1, 1.5, 2, 3 y 5 HP. Por encima de 5 HP se redondea al siguiente HP entero como aproximación, no como selección de catálogo.
-
-El factor de servicio se captura directamente como en la hoja base. La pestaña Tablas de Referencia contiene criterios orientativos para elegirlo según horas/día, tipo de carga y frecuencia de arranques. No se infiere automáticamente porque esos rangos requieren criterio de aplicación.
-
-## 6. Recomendación genérica de motor y reductor
-La aplicación no selecciona un modelo propietario ni consulta un catálogo específico. Entrega los requerimientos mínimos para buscar un equipo equivalente con cualquier fabricante:
-
-- Motor: potencia comercial recomendada igual o superior a la potencia de diseño calculada.
-- Reductor: relación comercial cercana a la relación teórica, considerando la relación de transmisión externa.
-- Velocidad: RPM de salida requeridas y velocidad real estimada con la relación sugerida.
-- Torque: torque nominal requerido a la salida y torque de diseño con el factor de servicio aplicado.
-
-Al comparar opciones comerciales, elegir una unidad cuya potencia y torque nominales sean iguales o superiores a los requeridos, y cuya velocidad de salida produzca la velocidad de banda aceptable. Confirmar factor de servicio declarado por el fabricante, capacidad térmica, tipo de servicio, posición de montaje, diámetro/tipo de flecha, cargas radiales y axiales, lubricación y condiciones de arranque. La aplicación no asigna una marca ni inventa un modelo comercial.
-
-## 7. Límites
-Este módulo es específico del modelo simplificado de banda modular descrito en la hoja. No es válido automáticamente para bandas transportadoras convencionales, rodillos, cadenas, tornillos u otras arquitecturas.
-
-No incluye inercias rotacionales, torque de arranque eléctrico, rating térmico por arranques frecuentes, tensión inicial, pérdidas localizadas, cálculo de ejes/chumaceras, carga radial/axial real, freno ni validación estructural. El resultado es predimensionamiento y no una aprobación final de diseño.
+No aplicar a banda PVC/PU, curvas, rodillos accionados, TableTop, espiral o tornillo sinfín sin sus modelos propios. No se verifica tensión admisible, catenaria, número de sprockets, ejes, chavetas, carga en flechas calculada geométricamente, protección eléctrica, retención ni seguridad de máquina. Ver referencias.md.

@@ -1,36 +1,24 @@
-# Conveyor Drive Calculator
+# Conveyor Drive Calculator v2.0
 
-Calculadora web para predimensionar el motorreductor de un **conveyor de banda modular**, siguiendo la estructura y las fórmulas de la hoja de cálculo Calculadora_Motorreductor_Conveyor.xlsx proporcionada por el usuario.
+Predimensionamiento de motorreductores para transportadores rectos de banda modular. React, TypeScript y Vite; sin servidor de datos.
 
-## Entradas principales
-Largo entre centros, ancho útil, peso total de producto, masa superficial de banda, velocidad, inclinación, paso de banda, dientes del sprocket, coeficiente de fricción, RPM de motor, relación externa, eficiencias del reductor y transmisión, factor de servicio.
+## Funciones
+- Modo guiado y avanzado; ejemplos precargados que deben confirmarse.
+- Cinemática por avance de paso y dientes, longitud de banda por pasos, cálculo por ramales, acumulación, resistencia adicional y arranque preliminar.
+- Selección orientativa por tolerancia de velocidad, potencia y torque a la relación efectiva, o relación manual. No ofrece selección en régimen de frenado, neutro ni fuera de los criterios.
+- Verificación de equipo comercial por datos del fabricante (potencia, velocidad, torque, pico, FS, capacidad térmica y cargas radial/axial). Criterios desconocidos no evaluables.
+- Expediente local por TAG, edición, duplicación, respaldo/importación JSON, CSV y Excel .xlsx e impresión a PDF sin borrar los cálculos.
+- Migración de datos v1 cuando son válidos, conservando el almacenamiento anterior; resultados recalculados con este modelo.
 
-## Resultados
-- Diámetro de paso del sprocket y RPM de flecha.
-- Relación teórica y relación comercial sugerida.
-- Velocidad real de banda con la relación seleccionada.
-- Masa de banda ida y retorno, masa móvil, fuerza por fricción e inclinación.
-- Torque requerido en flecha del conveyor y salida del reductor.
-- Potencia mínima del motor y potencia/torque de diseño con factor de servicio.
-- Escalón de potencia comercial sugerido.
-- Recomendación genérica de potencia de motor, relación de reducción, RPM de salida y torque de diseño, aplicable a la búsqueda con cualquier fabricante.
-- Exportación Excel con datos, fórmulas, recomendación y notas de ingeniería.
-
-## Modelo matemático
-Consulta docs/formulas.md para las ecuaciones, correcciones respecto a la hoja base y limitaciones.
-
-## Ejecutar localmente
-Requiere Node.js 20 o superior.
-
-```bash
-npm install
-npm run dev
+## Ejecutar localmente (Node 20+)
+```sh
+npm ci
 npm test
+npm run dev
 npm run build
 ```
 
-## Cobertura de catálogo
-La tabla Hyponic integrada sigue siendo parcial: contiene únicamente datos transcritos para motor 2 HP / 1.5 kW a 60 Hz. El selector no extrapola un modelo si no hay una fila que cumpla los requisitos.
+Los documentos técnicos se incluyen en la distribución. Ver [fórmulas](docs/formulas.md) y [referencias](docs/references.md).
 
-## Advertencia
-Predimensionamiento para banda modular, no certificación ni liberación de fabricación. Confirmar fricción, eficiencias, factor de servicio, configuración del reductor, cargas de eje y condiciones de arranque con datos reales y fabricantes.
+## Alcance
+Banda modular recta únicamente; no es certificación ni una selección final de catálogo. Confirmar capacidades, banda, transmisión, frenado, retención, montaje y seguridad con fabricantes. No contiene un catálogo comercial integrado. El PDF se genera a través de la impresión del navegador; el expediente se conserva si se cancela.

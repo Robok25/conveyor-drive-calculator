@@ -1,16 +1,21 @@
 import {describe,it,expect} from 'vitest';
-import {calculateDrive,validateInput} from './drive';
-import {DEFAULT_INPUT} from '../types';
-describe('modelo de banda modular basado en hoja de cálculo',()=>{
- it('uses the provided workbook defaults',()=>{expect(DEFAULT_INPUT.length).toBe(1.9);expect(DEFAULT_INPUT.widthM).toBe(0.3);expect(DEFAULT_INPUT.productLoadTotalKg).toBe(30);expect(DEFAULT_INPUT.sprocketTeeth).toBe(12);expect(DEFAULT_INPUT.beltPitchMm).toBe(27.2);});
- it('calculates pitch diameter from belt pitch and sprocket teeth',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.sprocketPitchDiameterM).toBeCloseTo(27.2/(Math.sin(Math.PI/12)*1000),8);});
- it('calculates belt area and mass for both strands',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.beltAreaM2).toBeCloseTo(2*1.9*0.3);expect(r.beltMassKg).toBeCloseTo(2*1.9*0.3*1.1);});
- it('calculates required conveyor rpm and reduction ratio',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.conveyorRpm).toBeCloseTo(30/(Math.PI*r.sprocketPitchDiameterM));expect(r.theoreticalGearRatio).toBeCloseTo(1750/r.conveyorRpm);});
- it('uses mechanical efficiency in reducer output torque',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.gearboxTorqueNm).toBeCloseTo(r.conveyorTorqueNm/(DEFAULT_INPUT.externalRatio*DEFAULT_INPUT.mechanicalEfficiency));});
- it('applies both efficiencies to motor power',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.totalEfficiency).toBeCloseTo(0.8*0.9);expect(r.motorPowerKw).toBeCloseTo(r.totalTangentialForceN*(30/60)/1000/0.72);});
- it('applies the entered service factor to design torque and power',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.designTorqueNm).toBeCloseTo(r.gearboxTorqueNm*1.25);expect(r.designPowerHp).toBeCloseTo(r.motorPowerHp*1.25);});
- it('converts negative inclination into a negative gravity component',()=>{const r=calculateDrive({...DEFAULT_INPUT,inclineDeg:-10});expect(r.inclineForceN).toBeLessThan(0);});
- it('calculates the actual belt speed from a standard ratio',()=>{const r=calculateDrive(DEFAULT_INPUT);expect(r.actualBeltSpeedMMin).toBeCloseTo((1750/r.suggestedCommercialRatio)*Math.PI*r.sprocketPitchDiameterM);});
- it('rejects efficiencies above 100 percent',()=>expect(validateInput({...DEFAULT_INPUT,reducerEfficiency:1.2}).length).toBeGreaterThan(0));
- it('rejects service factors below one',()=>expect(validateInput({...DEFAULT_INPUT,serviceFactor:0.9}).length).toBeGreaterThan(0));
+import {calculateDrive,validateInput,verifyCommercial} from './drive';
+import {DEFAULT_INPUT as d,EMPTY_COMMERCIAL} from '../types';
+describe('modelo de banda modular v2',()=>{
+ it('avance exacto medio de paso por dientes y diámetro geométrico independiente',()=>{const r=calculateDrive(d);expect(r.advanceM).toBeCloseTo(.3264);expect(r.sprocketPitchDiameterM).toBeCloseTo(.1050927299);expect(r.conveyorRpm).toBeCloseTo(91.9117647);});
+ it('masa de banda incluye vueltas, pasos enteros y longitud manual',()=>{const r=calculateDrive(d);expect(r.beltLengthM/.0272).toBeCloseTo(Math.round(r.beltLengthM/.0272));expect(r.beltLengthM).toBeGreaterThan(3.8);expect(calculateDrive({...d,beltLengthOverrideM:5}).beltMassKg).toBeCloseTo(1.65);});
+ it('separa fuerzas, coincide con cálculo manual horizontal',()=>{const r=calculateDrive(d);expect(r.upperFrictionN).toBeCloseTo(90.135261);expect(r.returnFrictionN).toBeCloseTo(1.845261);expect(r.totalTangentialForceN).toBeCloseTo(91.980522);expect(r.motorPowerKw).toBeCloseTo(.0638753625);});
+ it('mantiene balance de potencia media en flecha',()=>{const r=calculateDrive(d);expect(r.conveyorTorqueNm*2*Math.PI*r.conveyorRpm/60/1000).toBeCloseTo(r.loadPowerKw);});
+ it('relación externa conserva balance de potencia',()=>{const a=calculateDrive(d),b=calculateDrive({...d,externalRatio:2});expect(b.gearboxTorqueNm).toBeCloseTo(a.gearboxTorqueNm/2);expect(b.requiredGearboxOutputRpm).toBeCloseTo(a.requiredGearboxOutputRpm*2);expect(b.motorPowerKw).toBeCloseTo(a.motorPowerKw!);});
+ it('caso previo de 1 m/min sin selección si no cumple velocidad',()=>{const r=calculateDrive({...d,speedMMin:1});expect(r.selected).toBeNull();expect(r.nearest!.speedErrorPercent).toBeGreaterThan(400);});
+ it('admite relación documentada fuera de lista',()=>{const r=calculateDrive({...d,speedMMin:1,customRatio:571.2});expect(r.selected).not.toBeNull();expect(r.selected!.speedMMin).toBeCloseTo(1);});
+ it('recalcula torque y potencia para relación elegida: antiguo caso insuficiente',()=>{const r=calculateDrive({...d,productLoadTotalKg:165,speedMMin:13,speedTolerancePercent:15});expect(r.selected!.motorHp).toBeGreaterThan(.25);expect(r.selected!.designMarginPercent).toBeGreaterThanOrEqual(0);});
+ it('inclinación descendente no recomienda motor',()=>{const r=calculateDrive({...d,inclineDeg:-30});expect(r.regime).toBe('braking');expect(r.motorPowerKw).toBeNull();expect(r.selected).toBeNull();expect(r.loadPowerKw).toBeLessThan(0);});
+ it('sin resistencia no genera selección',()=>{const r=calculateDrive({...d,frictionCoefficient:0,returnFriction:0});expect(r.regime).toBe('neutral');expect(r.selected).toBeNull();});
+ it('acumulación añade resistencia y aceleración rápida aumenta torque',()=>{const a=calculateDrive(d),b=calculateDrive({...d,accumulatedMassKg:10,accelerationTimeS:.5});expect(b.accumulationForceN).toBeCloseTo(29.43);expect(b.startTorqueNm!).toBeGreaterThan(a.startTorqueNm!);});
+ it('rechaza datos inválidos incluidos NaN, infinitos y masa acumulada excesiva',()=>{for(const k of Object.keys(d)){expect(validateInput({...d,[k]:NaN}).length).toBeGreaterThan(0);expect(validateInput({...d,[k]:Infinity}).length).toBeGreaterThan(0);}expect(validateInput({...d,accumulatedMassKg:31}).length).toBeGreaterThan(0);expect(()=>calculateDrive({...d,reducerEfficiency:0})).toThrow();});
+ it('no inventa escalones de potencia por encima del rango',()=>{const r=calculateDrive({...d,productLoadTotalKg:1e6});expect(r.selected).toBeNull();});
+ it('verificación desconocida sin datos, no declara cumplimiento',()=>{const r=calculateDrive(d);expect(verifyCommercial(d,r,EMPTY_COMMERCIAL).status).toBe('partial');});
+ it('verificación detecta torque y velocidad insuficientes',()=>{const v=verifyCommercial(d,calculateDrive(d),{...EMPTY_COMMERCIAL,motorKw:.01,outputRpm:10,nominalTorqueNm:1});expect(v.status).toBe('fail');expect(v.checks.find(c=>c.label==='Capacidad nominal del reductor')!.status).toBe('fail');});
+ it('verifica tolerancia, capacidades y conserva límites',()=>{const r=calculateDrive(d);const v=verifyCommercial(d,r,{...EMPTY_COMMERCIAL,source:'Ejemplo hipotético',motorKw:1,outputRpm:r.requiredGearboxOutputRpm,nominalTorqueNm:40,peakTorqueNm:60,manufacturerFactor:2,requiredManufacturerFactor:1.5,thermalOutputKw:1,radialRequiredN:100,radialAllowedN:500,axialRequiredN:0,axialAllowedN:500});expect(v.checks.filter(c=>c.status==='fail')).toHaveLength(0);expect(v.status).toBe('partial');});
 });
