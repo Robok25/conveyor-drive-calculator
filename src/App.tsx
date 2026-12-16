@@ -1,8 +1,8 @@
 import {useEffect,useMemo,useState,useRef} from 'react';
-import {Calculator,Download,RotateCcw,Info,Gauge,Zap,Settings2,Save,Trash2,FileText,Copy,Edit3,Upload,CheckCircle2,AlertTriangle} from 'lucide-react';
-import {calculateDrive,validateInput,verifyCommercial,MODEL_VERSION} from './calculations/drive';
+import {Calculator,Download,RotateCcw,Info,Gauge,Zap,Settings2,Save,Trash2,FileText,Copy,Edit3,Upload,CheckCircle2,AlertTriangle,ChevronDown,Plus,PackageCheck} from 'lucide-react';
+import {calculateDrive,validateInput,MODEL_VERSION} from './calculations/drive';
 import {exportPdf,exportCsv,exportProject,exportExcel,resultRows,n,type SavedCalculation} from './export/exportPdf';
-import {DEFAULT_INPUT,EMPTY_COMMERCIAL,type ConveyorInput,type CommercialInput,type DriveResults} from './types';
+import {DEFAULT_INPUT,type ConveyorInput,type Candidate,type DriveResults} from './types';
 import automaticMass from './catalog/intraloxMassAuto.json';
 
 // Catálogo de estilos rectos de Intralox. Se registra el estilo como selección
@@ -272,153 +272,188 @@ const fields:Field[]=[
  {key:'startFrictionFactor',label:'Factor de fricción inicial',unit:'—',step:'.05',help:'Multiplica únicamente la fricción de régimen para estimar arranque; confirmar según aplicación.',advanced:true},
  {key:'customRatio',label:'Relación de reductor manual',unit:':1',step:'.01',help:'0 = lista orientativa; valor positivo = analizar esa relación documentada.',advanced:true},
 ];
-const commercialFields:{key:Exclude<keyof CommercialInput,'source'>;label:string;unit:string;help:string}[]=[
- {key:'motorKw',label:'Potencia nominal del motor',unit:'kW',help:'Potencia mecánica nominal al régimen real.'},
- {key:'outputRpm',label:'RPM reales de salida',unit:'rpm',help:'Del catálogo o configuración real con variador.'},
- {key:'nominalTorqueNm',label:'Torque continuo admisible del reductor',unit:'N·m',help:'Capacidad mecánica nominal declarada.'},
- {key:'peakTorqueNm',label:'Torque pico admisible del conjunto',unit:'N·m',help:'Menor capacidad de motor, reductor y transmisión referida a salida para el arranque.'},
- {key:'requiredManufacturerFactor',label:'FS requerido según fabricante',unit:'—',help:'Método del fabricante según horas, arranques y carga.'},
- {key:'manufacturerFactor',label:'FS declarado del equipo',unit:'—',help:'Usar definición compatible con el FS requerido.'},
- {key:'thermalOutputKw',label:'Capacidad térmica a la salida',unit:'kW',help:'Potencia admisible a temperatura, posición y ciclo reales.'},
- {key:'radialRequiredN',label:'Carga radial requerida',unit:'N',help:'Fuerza radial real sobre el eje a su punto de aplicación.'},
- {key:'radialAllowedN',label:'Carga radial admisible',unit:'N',help:'Capacidad del catálogo en la posición de carga.'},
- {key:'axialRequiredN',label:'Carga axial requerida',unit:'N',help:'0 únicamente si se verificó ausencia de carga axial.'},
- {key:'axialAllowedN',label:'Carga axial admisible',unit:'N',help:'Capacidad del catálogo considerando cargas combinadas.'},
-];
-type State={x:ConveyorInput;projectName:string;tag:string;source:string;duty:string;commercial:CommercialInput;verify:boolean;saved:SavedCalculation[];advanced:boolean};
-const EMPTY_BELT_INPUT={...DEFAULT_INPUT,beltSurfaceMassKgPerM2:0,beltPitchMm:0,sprocketTeeth:0};
-const initial:State={x:EMPTY_BELT_INPUT,projectName:'',tag:'',source:'',duty:'',commercial:EMPTY_COMMERCIAL,verify:false,saved:[],advanced:false};
+
+type ProjectState={projectName:string;tag:string;source:string;duty:string;x:ConveyorInput;saved:SavedCalculation[]};
 const KEY='cdc-project-v2';
+const blankInput:ConveyorInput={...DEFAULT_INPUT,length:0,widthM:0,productLoadTotalKg:0,speedMMin:0,beltPitchMm:0,beltSurfaceMassKgPerM2:0,sprocketTeeth:0};
+const initial:ProjectState={projectName:'',tag:'',source:'',duty:'',x:blankInput,saved:[]};
 const str=(v:unknown)=>typeof v==='string'?v:'';
-function normalizeInput(value:unknown):ConveyorInput{
- if(!value||typeof value!=='object')throw new Error('Entradas no válidas.');
- const source=value as Partial<ConveyorInput>,x={...DEFAULT_INPUT};
- for(const k of Object.keys(x) as (keyof ConveyorInput)[])if(k in source){if(typeof source[k]!=='number'||!Number.isFinite(source[k]))throw new Error('Entrada no numérica: '+k);x[k]=source[k]!;}
- if(!('returnFriction' in source))x.returnFriction=x.frictionCoefficient;
- const errors=validateInput(x);if(errors.length)throw new Error(errors.join(' '));return x;
+const sameRatio=(a:number,b:number)=>Math.abs(a-b)<1e-7*Math.max(1,a,b);
+function normalizeSaved(raw:any):SavedCalculation{
+ if(!raw||typeof raw!=='object'||!raw.input)throw Error('Registro de cálculo inválido.');
+ const x={...DEFAULT_INPUT,...raw.input} as ConveyorInput;
+ if(validateInput(x).length)throw Error('Datos incompletos.');
+ const r=calculateDrive(x);
+ const ratio=typeof raw.selectedRatio==='number'?raw.selectedRatio:typeof raw.results?.selected?.ratio==='number'?raw.results.selected.ratio:null;
+ const selected=ratio===null?r.selected:(r.candidates.find(c=>sameRatio(c.ratio,ratio))??r.selected);
+ return {id:typeof raw.id==='string'&&raw.id?raw.id:crypto.randomUUID(),tag:str(raw.tag)||'Equipo sin TAG',input:x,results:{...r,selected},selectedRatio:selected?.ratio,
+  createdAt:str(raw.createdAt)||new Date().toISOString(),version:MODEL_VERSION,source:str(raw.source),duty:str(raw.duty),commercial:raw.commercial??{source:'',motorKw:null,outputRpm:null,nominalTorqueNm:null,peakTorqueNm:null,manufacturerFactor:null,requiredManufacturerFactor:null,thermalOutputKw:null,radialRequiredN:null,radialAllowedN:null,axialRequiredN:null,axialAllowedN:null},verification:null};
 }
-function normalizeCommercial(raw:unknown):CommercialInput{
- const c={...EMPTY_COMMERCIAL};if(!raw||typeof raw!=='object')return c;
- const src=raw as Partial<CommercialInput>;c.source=str(src.source);
- for(const {key} of commercialFields){const v=src[key];if(typeof v==='number'&&Number.isFinite(v)&&v>=0)c[key]=v;}
- return c;
+function readState():{data:ProjectState;notice:string;blocked:boolean}{
+ try {
+  const raw=localStorage.getItem(KEY);
+  if(raw){const doc=JSON.parse(raw);return {data:{...initial,projectName:str(doc.projectName),saved:Array.isArray(doc.saved)?doc.saved.map(normalizeSaved):[]},notice:'',blocked:false};}
+  const old=localStorage.getItem('cdc-calculations-v1');
+  if(old){const arr=JSON.parse(old);const saved=Array.isArray(arr)?arr.flatMap((x:any)=>{try{return [normalizeSaved(x)]}catch{return []}}):[];return {data:{...initial,saved},notice:saved.length+' cálculo(s) recuperados de la versión anterior.',blocked:false};}
+  return {data:initial,notice:'',blocked:false};
+ } catch{return {data:initial,notice:'No se pudo leer el expediente guardado. No se sobrescribirá hasta iniciar un proyecto nuevo o importar un respaldo.',blocked:true};}
 }
-function normalizeItem(raw:any):SavedCalculation{
- if(!raw||typeof raw!=='object')throw new Error('Cálculo inválido.');
- const input=normalizeInput(raw.input);const results=calculateDrive(input);const commercial=normalizeCommercial(raw.commercial);
- return {id:crypto.randomUUID(),tag:str(raw.tag)||'TAG sin identificar',input,results,createdAt:str(raw.createdAt)||new Date().toISOString(),version:MODEL_VERSION,source:str(raw.source),duty:str(raw.duty),commercial,verification:raw.verification?verifyCommercial(input,results,commercial):null};
+function Help({text}:{text:string}){const [open,setOpen]=useState(false);return <span className="helpwrap"><button type="button" className="helpbtn" aria-label="Ayuda" aria-expanded={open} onClick={()=>setOpen(!open)}>?</button>{open&&<span className="helpnote" role="note">{text}</span>}</span>}
+function readNumber(v:string){return v.trim()===''?0:Number(v);}
+function InputField({f,value,onChange,locked=false,optional=false}:{f:Field;value:number;onChange:(x:number)=>void;locked?:boolean;optional?:boolean}){
+ return <div className={'field '+(locked?'field-locked':'')}><div className="fieldlabel"><label htmlFor={f.key}>{f.label}</label><Help text={f.help}/></div>
+ <div className="control"><input id={f.key} type="number" step={f.step} inputMode="decimal" value={value===0&&!locked?'':Number.isFinite(value)?value:''}
+  placeholder={optional?'0 (horizontal)':'Captura un valor'} disabled={locked} onFocus={e=>e.target.select()} onChange={e=>onChange(readNumber(e.target.value))}/><em>{f.unit}</em></div>
+ {locked&&<small className="lockednote">Autocompletado del catálogo · protegido</small>}</div>
 }
-function readState():{data:State;notice:string;blocked?:boolean}{
- try{const v2=localStorage.getItem(KEY);if(v2){const d=JSON.parse(v2);return {data:{...initial,x:normalizeInput(d.x),projectName:str(d.projectName),tag:str(d.tag),source:str(d.source),duty:str(d.duty),commercial:normalizeCommercial(d.commercial),verify:!!d.verify,advanced:!!d.advanced,saved:Array.isArray(d.saved)?d.saved.map(normalizeItem):[]},notice:''};}
- const old=localStorage.getItem('cdc-calculations-v1'),project=JSON.parse(localStorage.getItem('cdc-project-v1')||'{}'),raw=localStorage.getItem('cdc-modular-belt-v1');
- const saved=old?JSON.parse(old):[];const migrated:SavedCalculation[]=[];let skipped=0;if(Array.isArray(saved))for(const item of saved){try{migrated.push(normalizeItem(item));}catch{skipped++;}}
- let x:ConveyorInput=EMPTY_BELT_INPUT;if(raw)try{x=normalizeInput(JSON.parse(raw));}catch{skipped++;}
- return {data:{...initial,x,projectName:str(project?.projectName),tag:str(project?.calculationTag),saved:migrated},notice:old||raw?'Datos anteriores conservados en el navegador; '+migrated.length+' cálculo(s) migrados y recalculados con v2. '+(skipped?skipped+' registro(s) inválidos no migrados. ':'')+'Revisar los resultados antes de utilizarlos.':''};
- }catch{return {data:initial,blocked:true,notice:'No fue posible recuperar el expediente anterior. No se sobrescribirá el almacenamiento local. Puedes exportar este expediente o importar un respaldo para iniciar uno nuevo.'};}
+const field=(key:keyof ConveyorInput)=>fields.find(f=>f.key===key)!;
+function ResultCard({label,value,unit,note}:{label:string;value:number|null|undefined;unit:string;note?:string}){
+ return <article className="metric"><span>{label}</span><b>{n(value)} <small>{unit}</small></b>{note&&<small className="metric-note">{note}</small>}</article>;
 }
-const statusText=(v:string)=>v==='pass'?'CUMPLE · CRITERIO':v==='fail'?'NO CUMPLE':'NO EVALUABLE';
-function Help({text}:{text:string}){const [open,setOpen]=useState(false);return <span className="helpwrap"><button type="button" className="helpbtn" aria-label="Ver ayuda" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>?</button>{open&&<span role="note" className="helpnote">{text}</span>}</span>}
-function FieldControl({f,value,onChange,disabled=false}:{f:Field;value:number;onChange:(v:number)=>void;disabled?:boolean}){
- return <div className={'field '+(disabled?'field-locked':'')}><div className="fieldlabel"><label htmlFor={f.key}>{f.label}</label><Help text={f.help}/></div><div className="control"><input id={f.key} type="number" step={f.step} value={Number.isFinite(value)?value:''} disabled={disabled} onFocus={e=>e.target.select()} onChange={e=>onChange(e.target.value===''?NaN:e.target.valueAsNumber)}/><em>{f.unit}</em></div>{disabled&&<small className="lockednote">Dato tomado del catálogo seleccionado</small>}</div>
-}
-function Summary({r,x}:{r:DriveResults;x:ConveyorInput}){
- const selected=r.selected,nearest=r.nearest;
- return <>
- <div className={'statusbox '+(selected?'partial':'bad')}><AlertTriangle size={19}/><div><b>{r.regime==='braking'?'FRENADO / RETENCIÓN POR EVALUAR':r.regime==='neutral'?'SIN RESISTENCIA MOTRIZ':selected?.theoretical?'RELACIÓN TEÓRICA · VALIDAR MODELO COMERCIAL':selected?'PROPUESTA CON VARIADOR · PENDIENTE VALIDACIÓN':'SIN OPCIÓN COMERCIAL EN EL RANGO ANALIZADO'}</b><p>{r.regime==='braking'?'La carga puede impulsar el sistema: se requiere estudiar frenado y retención.':r.regime==='neutral'?'Revisar las resistencias introducidas.':selected?.theoretical?'La lista de relaciones no incluye una opción que entregue la velocidad requerida entre 40 y 60 Hz. Se calculó una relación teórica para buscar una alternativa comercial equivalente.':selected?'La relación propuesta ofrece velocidad suficiente a 60 Hz; un variador permite aproximar la velocidad requerida. La capacidad real debe verificarse.':'No existe una propuesta verificada dentro de las relaciones y potencias estudiadas; ampliar el catálogo comercial.'}</p></div></div>
- <div className="powerbox"><div className="powerlabel"><Zap size={16}/> Potencia motriz estimada a velocidad objetivo</div><div className="powervalue">{n(r.motorPowerKw)} <small>kW</small></div><div className="powerhp">Diseño continuo: {n(r.designPowerHp)} HP · pendiente verificación comercial</div></div>
- <div className="resultgrid">{[['Torque continuo de diseño',r.designTorqueNm,'N·m'],['Torque preliminar de arranque',selected?.startTorqueNm??r.startTorqueNm,'N·m'],['Relación teórica para 60 Hz',r.theoreticalGearRatio,':1'],['RPM de salida requeridas',r.requiredGearboxOutputRpm,'rpm']].map(([label,value,unit])=><article key={String(label)}><span>{label}</span><b>{n(value as number|null)} <small>{unit}</small></b></article>)}</div>
- {selected&&<section className="gearmotor-proposal" aria-label="Motorreductor propuesto">
- <div className="gearmotor-heading"><div><span className="kicker">EQUIPO A BUSCAR EN CATÁLOGO</span><h4>Motorreductor propuesto</h4></div><span className="recommendationtag">{selected.theoretical?'Relación teórica':'Relación orientativa'}</span></div>
- <div className="gearmotor-primary"><div><span>Potencia nominal del motor</span><strong>{n(selected.motorHp)} <small>HP</small></strong><small>{n(selected.motorHp===null?null:selected.motorHp/1.34102209)} kW aproximados</small></div><div><span>Relación de reducción</span><strong>{n(selected.ratio)} <small>:1</small></strong><small>Reductor a seleccionar</small></div></div>
- <div className="gearmotor-specs">
-  <div><span>Motor base a 60 Hz</span><b>{n(x.motorRpm)} rpm</b></div>
-  <div><span>Salida del reductor a 60 Hz</span><b>{n(selected.outputRpm)} rpm</b></div>
-  <div><span>Torque de salida requerido</span><b>{n(Math.max(r.designTorqueNm??0,selected.startTorqueNm))} N·m</b></div>
-  <div><span>Torque disponible estimado</span><b>{n(selected.availableOutputTorqueNm)} N·m</b></div>
-  <div><span>Frecuencia de operación calculada</span><b>{n(selected.hzRequired)} Hz</b></div>
-  <div><span>Velocidad objetivo de banda</span><b>{n(x.speedMMin)} m/min</b></div>
- </div>
- <p className="muted"><b>Propuesta de dimensionamiento, no modelo comercial confirmado.</b> Solicitar un motorreductor de potencia, relación y torque compatibles; después ingresar los datos reales de placa y catálogo en «Verificar motorreductor comercial». {selected.theoretical?'La relación calculada puede no existir como producto estándar.':''}</p>
- </section>}
- <div className="recommendation"><div className="recommendationhead"><h4>Propuesta para variador de frecuencia</h4><span className="recommendationtag">60 Hz nominal · 40 Hz de referencia</span></div>
- {selected?<><div className="recommendationgrid">{[['Motor orientativo',selected.motorHp,'HP'],['Relación'+(selected.theoretical?' (teórica)':''),selected.ratio,':1'],['Velocidad a 60 Hz',selected.speedMMin,'m/min'],['Velocidad a 40 Hz',selected.speedAt40MMin,'m/min'],['Frecuencia para velocidad solicitada',selected.hzRequired,'Hz'],['RPM salida a 60 Hz',selected.outputRpm,'rpm'],['Velocidad solicitada',x.speedMMin,'m/min'],['Torque estimado disponible',selected.availableOutputTorqueNm,'N·m']].map(([label,value,unit])=><article className="recommendationitem" key={String(label)}><div><small>{label}</small><b>{n(value as number|null)} {unit}</b></div></article>)}</div><p className="muted">Estimación cinemática proporcional a la frecuencia, válida como predimensionamiento entre 40 y 60 Hz. Confirmar deslizamiento, par continuo, enfriamiento y límites del motor y del variador. {selected.theoretical?'Esta relación NO es una referencia comercial de catálogo.':''}</p></>:<p className="muted">{nearest?'Relación comercial más cercana analizada: '+n(nearest.ratio)+':1 y '+n(nearest.speedMMin)+' m/min a 60 Hz. Se debe verificar otra configuración.':'No hay una alternativa dimensionada.'}</p>}
- {r.regime==='motor'&&<details className="scope alternatives"><summary>Comparar relaciones y frecuencias</summary><div className="table-scroll"><table><thead><tr><th>Relación</th><th>60 Hz m/min</th><th>40 Hz m/min</th><th>Hz objetivo</th><th>HP</th><th>Resultado</th></tr></thead><tbody>{r.candidates.map(c=><tr key={c.ratio}><td>{n(c.ratio)}</td><td>{n(c.speedMMin)}</td><td>{n(c.speedAt40MMin)}</td><td>{n(c.hzRequired)}</td><td>{n(c.motorHp)}</td><td className={c.eligible?'green':'red'}>{c.theoretical?'Teórica':c.eligible?'Compatible con VFD':'Fuera de rango'}</td></tr>)}</tbody></table></div></details>}
- </div></>;
+function CandidateChooser({r,chosen,onPick}:{r:DriveResults;chosen:Candidate|null;onPick:(v:number)=>void}){
+ const options=[...r.candidates].filter(c=>c.motorHp!==null).sort((a,b)=>{
+  const score=(x:Candidate)=> (x.theoretical?100000:0)+(x.vfdFeasible?0:1000)+(x.speedMMin<r.conveyorRpm*r.advanceM?200:0)+Math.abs(x.hzRequired-55);
+  return score(a)-score(b);
+ });
+ if(r.regime!=='motor')return <p className="muted">El régimen calculado requiere revisar el accionamiento y el frenado; no se propone un motorreductor sin ese estudio.</p>;
+ return <><div className="comparison-grid">{options.slice(0,8).map((c,i)=><button type="button" key={c.ratio} className={'comparison-choice '+(chosen&&sameRatio(chosen.ratio,c.ratio)?'is-selected':'')} onClick={()=>onPick(c.ratio)}>
+  <span className="choice-head"><span>{c.theoretical?'Relación teórica':'Opción '+(i+1)}</span><span>{chosen&&sameRatio(chosen.ratio,c.ratio)?'✓ Elegido':'Seleccionar'}</span></span>
+  <strong>{n(c.motorHp)} HP <small>· {n(c.ratio)}:1</small></strong>
+  <span className="choice-data">60 Hz: <b>{n(c.speedMMin,2)} m/min</b> · Objetivo: <b>{n(c.hzRequired,1)} Hz</b></span>
+  <span className={'choice-status '+(c.vfdFeasible?'ok':'warn')}>{c.theoretical?'Por buscar en catálogo':c.vfdFeasible?'Ajustable entre 40–60 Hz':'Fuera de 40–60 Hz'}</span>
+ </button>)}</div>
+ {options.length>8&&<details className="additional-options"><summary>Mostrar todas las relaciones ({options.length})</summary>
+ <div className="comparison-grid">{options.slice(8).map(c=><button key={c.ratio} type="button" className={'comparison-choice '+(chosen&&sameRatio(chosen.ratio,c.ratio)?'is-selected':'')} onClick={()=>onPick(c.ratio)}><strong>{n(c.motorHp)} HP · {n(c.ratio)}:1</strong><small>60 Hz: {n(c.speedMMin,2)} m/min · {n(c.hzRequired,1)} Hz objetivo</small></button>)}</div></details>}
+ <p className="muted">Relaciones y potencias orientativas, no números de parte ni existencias confirmadas. La opción elegida se guardará en el expediente y aparecerá en el PDF para preparar el pedimento. La capacidad de catálogo debe confirmarse antes de comprar.</p>
+ </>;
 }
 export default function App(){
- const [loaded]=useState(readState);const [s,setS]=useState<State>(loaded.data);const [notice,setNotice]=useState(loaded.notice);const [storageError,setStorageError]=useState('');const [allowStorage,setAllowStorage]=useState(!loaded.blocked);const lastValidInput=useRef(loaded.data.x);const [showDetails,setShowDetails]=useState(false);const [editId,setEditId]=useState<string|null>(null);const [action,setAction]=useState('');const fileRef=useRef<HTMLInputElement>(null);
- const set=(patch:Partial<State>)=>setS(p=>({...p,...patch}));
- const x=s.x;const selectedBelt=BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'));
- const fromOfficial=(automaticMass as Record<string,Mat[]>)[selectedBelt?.id||''];
- const selectedMaterials=selectedBelt?(fromOfficial?.length?fromOfficial:MATERIALS[selectedBelt.id]||[]):[];
- const selectedSeries=selectedBelt?Number(selectedBelt.id.match(/\d+/)?.[0]):0;
- const availableGears=selectedBelt?GEARS[selectedBelt.id]||GEARS_BY_SERIES[selectedSeries]:undefined;
- const selectedMaterialName=s.source.match(/ · Material: ([^·]+) · Varilla:/)?.[1]?.trim();
- const selectedMaterial=selectedMaterials.find(m=>m.name===selectedMaterialName);
- const lockedSprocket=Number(s.source.match(/ · Sprocket catalogado: (\d+)/)?.[1]||0);
- const beltManual=!selectedBelt;
- const basicFieldKeys=new Set<keyof ConveyorInput>(['length','widthM','productLoadTotalKg','speedMMin','inclineDeg','motorRpm']);
- const validation=useMemo(()=>{const errors=validateInput(x);if(errors.length)return {errors,r:null};try{return {errors:[],r:calculateDrive(x)};}catch(e){return {errors:[e instanceof Error?e.message:'Cálculo no evaluable'],r:null};}},[x]);const r=validation.r;
- const verification=useMemo(()=>s.verify&&r?verifyCommercial(x,r,s.commercial):null,[s.verify,r,x,s.commercial]);
- useEffect(()=>{if(!allowStorage)return;try{if(!validateInput(s.x).length)lastValidInput.current=s.x;localStorage.setItem(KEY,JSON.stringify({...s,x:lastValidInput.current}));setStorageError('');}catch{setStorageError('No se pudo guardar localmente. Exporta un respaldo JSON antes de cerrar.');}},[s,allowStorage]);
- function save(){if(!r)return;const tag=s.tag.trim()||'TAG-'+String(s.saved.length+1).padStart(2,'0');if(s.saved.some(v=>v.tag.toLowerCase()===tag.toLowerCase()&&v.id!==editId)){setAction('Este TAG ya existe. Usa otro o edita el cálculo guardado.');return;}
- const it:SavedCalculation={id:editId||crypto.randomUUID(),tag,input:{...x},results:r,createdAt:new Date().toISOString(),version:MODEL_VERSION,source:s.source,duty:s.duty,commercial:{...s.commercial},verification};
- setS(p=>({...p,tag:'',saved:editId?p.saved.map(v=>v.id===editId?it:v):[...p.saved,it]}));setEditId(null);setAction('Cálculo guardado: '+tag);}
- function loadItem(it:SavedCalculation,duplicate:boolean){set({x:{...it.input},tag:duplicate?it.tag+'-COPIA':it.tag,source:it.source,duty:it.duty,commercial:{...it.commercial},verify:!!it.verification});setEditId(duplicate?null:it.id);setAction(duplicate?'Duplicado cargado como nuevo cálculo.':'Editando '+it.tag);}
- async function exportAction(kind:'pdf'|'csv'|'json'|'xlsx'){try{const project={projectName:s.projectName};if(kind==='pdf')exportPdf(project,s.saved);else if(kind==='csv')exportCsv(project,s.saved);else if(kind==='xlsx')await exportExcel(project,s.saved);else exportProject(project,s.saved);setAction(kind==='pdf'?'Ventana de impresión abierta. El expediente permanece guardado.':'Exportación preparada; el expediente permanece guardado.');}catch(e){setAction(e instanceof Error?e.message:'Error de exportación');}}
- async function importFile(file:File){try{if(file.size>5_000_000)throw new Error('Archivo demasiado grande.');const v=JSON.parse(await file.text());if(v.format!=='conveyor-drive-project'||!Array.isArray(v.items))throw new Error('Formato de expediente no válido.');const items=v.items.map(normalizeItem);if((s.saved.length||!allowStorage)&&!confirm('¿Reemplazar el expediente actual? Exporta un respaldo antes si lo necesitas.'))return;setAllowStorage(true);set({projectName:str(v.project?.projectName),saved:items,tag:''});setEditId(null);setAction(items.length+' cálculo(s) importados y recalculados con la versión vigente.');}catch(e){setAction(e instanceof Error?e.message:'No se pudo importar.');}}
- const change=(k:keyof ConveyorInput,v:number)=>setS(p=>({...p,x:{...p.x,[k]:v}}));
- return <main className="app">
- <header className="topbar"><div className="brand"><div className="brandmark"><Calculator size={21}/></div><div><span className="overline">INGENIERÍA · BANDA MODULAR</span><h1>Conveyor Drive <small className="muted">v{MODEL_VERSION}</small></h1></div></div><div className="topactions"><button onClick={()=>{if(confirm('¿Restablecer solo los datos del cálculo actual?')){set({x:EMPTY_BELT_INPUT,tag:'',source:'',duty:'',commercial:EMPTY_COMMERCIAL,verify:false});setEditId(null);}}}><RotateCcw size={16}/> Restablecer</button><button className="exportbutton" disabled={!s.saved.length} onClick={()=>exportAction('pdf')}><Download size={16}/> PDF</button></div></header>
- <section className="intro"><div><span className="kicker">PREDIMENSIONAMIENTO DE TRANSPORTADORES</span><h2>Calcula tu motorreductor</h2><p>Indica las medidas, la carga y la velocidad. Elige la banda y el sprocket para cargar automáticamente los datos disponibles.</p></div><div className="introicon"><Gauge size={32}/></div></section>
- {notice&&<div className="statusbox partial"><Info size={18}/><p>{notice} <button className="linkbutton" onClick={()=>setNotice('')}>Cerrar</button></p></div>}{storageError&&<div className="statusbox bad" role="alert">{storageError}</div>}
- <section className="inputcard projectcard"><div className="cardtitle"><div><h3>Información del proyecto</h3><p>El nombre es común para los cálculos guardados.</p></div></div><div className="fieldgrid projectgrid"><label className="field"><span>Proyecto / equipo</span><input className="textcontrol" value={s.projectName} onChange={e=>set({projectName:e.target.value})} placeholder="Ej. Línea de empaque 02"/></label><label className="field"><span>TAG del accionamiento</span><input className="textcontrol" value={s.tag} onChange={e=>set({tag:e.target.value})} placeholder="Ej. CV-01-MTR-01"/></label></div></section>
-
- <div className="workspace">
- <section className="inputcard"><div className="cardtitle"><div><span className="kicker">ENTRADAS</span><h3>Datos de tu transportador {editId?'· Editando':''}</h3><p>Completa los campos conocidos. Los datos disponibles del catálogo se cargan y protegen automáticamente.</p></div></div>
- <div className="section-heading"><span className="section-number">01</span><div><h4>Selecciona la banda y sus componentes</h4><p>Elige banda, material y sprocket. Los valores cargados del catálogo quedan protegidos.</p></div></div>
- <label className="field calculationname full-field"><span>Modelo de banda</span><select className="textcontrol" value={selectedBelt?.id||'manual'} onChange={e=>{const b=BELTS.find(v=>v.id===e.target.value);if(b)setS(p=>({...p,x:{...p.x,beltPitchMm:b.pitch,beltSurfaceMassKgPerM2:0,sprocketTeeth:0},source:'Intralox '+b.name+' — '+b.url}));else setS(p=>({...p,source:'',x:{...p.x,beltPitchMm:0,beltSurfaceMassKgPerM2:0,sprocketTeeth:0}}));}}>
-  <option value="manual">No aparece en el catálogo · ingresar datos manualmente</option>{BELTS.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
- </select><small>{selectedBelt?'Paso '+selectedBelt.pitch+' mm cargado del catálogo.':'En modo manual captura paso, peso por área y dientes del sprocket desde la ficha técnica.'}</small>{selectedBelt&&<a href={selectedBelt.url} target="_blank" rel="noreferrer">Abrir ficha oficial de esta banda</a>}</label>
- {selectedBelt&&<div className="catalog-grid">
-  <label className="field"><span>Material de la banda</span><select className="textcontrol" value={selectedMaterialName||''} onChange={e=>{const m=selectedMaterials.find(v=>v.name===e.target.value);setS(p=>({...p,x:{...p.x,beltSurfaceMassKgPerM2:m?.mass||0,...(m?.widthM?{widthM:m.widthM}:{})},source:p.source.replace(/ · Material: [^·]+ · Varilla: [^·]+/,'')+(m?' · Material: '+m.name+' · Varilla: estándar del fabricante':'')}));}}>
-   <option value="">Sin ficha de peso para esta combinación · captura manual</option>{selectedMaterials.map(m=><option key={m.name} value={m.name}>{m.name}</option>)}
-  </select>{selectedMaterial&&<small className="autofill-note">Peso documentado: {selectedMaterial.mass.toFixed(3)} kg/m² · bloqueado{selectedMaterial.widthM?' · Ancho moldeado '+(selectedMaterial.widthM*1000).toFixed(0)+' mm · bloqueado':''}</small>}{!selectedMaterial&&<small>{selectedMaterials.length?'Elige una configuración verificada o introduce el peso de otra variante desde su ficha.':'Aún no se obtuvo una tabla de peso verificable para esta referencia. Ingresa el material y el peso de su ficha; no se asume el peso de otra banda.'}</small>}</label>
-  {availableGears&&<label className="field"><span>Tamaño de sprocket motriz</span><select className="textcontrol" value={lockedSprocket?String(lockedSprocket):''} onChange={e=>{const teeth=Number(e.target.value);setS(p=>({...p,x:{...p.x,sprocketTeeth:teeth},source:p.source.replace(/ · Sprocket catalogado: \d+/,'')+(teeth?' · Sprocket catalogado: '+teeth:'')}));}}>
-   <option value="">Selecciona tamaño</option>{availableGears.items.map(g=><option key={g.teeth} value={g.teeth}>{g.teeth} dientes · Ø primitivo {g.pitch} mm</option>)}
-  </select><small>{lockedSprocket?'Dientes cargados del catálogo · bloqueados.':'Los dientes determinan la velocidad lineal.'} <a href={availableGears.url} target="_blank" rel="noreferrer">Ver sprockets</a></small></label>}
- </div>}
- <div className="section-heading"><span className="section-number">02</span><div><h4>Datos del transportador</h4><p>Medidas, carga y velocidad que normalmente se conocen en planta.</p></div></div>
- <div className="fieldgrid core-fields">{fields.filter(f=>basicFieldKeys.has(f.key)).map(f=><FieldControl key={f.key} f={f} value={x[f.key]} onChange={v=>change(f.key,v)} disabled={f.key==='widthM'&&!!selectedMaterial?.widthM}/>)}</div>
- {(beltManual||!selectedMaterial||!lockedSprocket)&&<details className="manual-data" open={beltManual||!selectedMaterial||!lockedSprocket}><summary>{beltManual?'Datos de banda y sprocket':'Completar datos sin catálogo'}</summary><p>{beltManual?'La banda no está seleccionada del catálogo; introduce los datos indicados en su ficha.':'Este dato no está disponible para la variante elegida. Los demás valores autocompletados permanecen bloqueados.'}</p><div className="fieldgrid manual-fields">
-  {(beltManual||!selectedMaterial)&&<FieldControl f={fields.find(f=>f.key==='beltSurfaceMassKgPerM2')!} value={x.beltSurfaceMassKgPerM2} onChange={v=>change('beltSurfaceMassKgPerM2',v)} disabled={!!selectedMaterial}/>}
-  {beltManual&&<FieldControl f={fields.find(f=>f.key==='beltPitchMm')!} value={x.beltPitchMm} onChange={v=>change('beltPitchMm',v)}/>}
-  {(beltManual||!availableGears||!lockedSprocket)&&<FieldControl f={fields.find(f=>f.key==='sprocketTeeth')!} value={x.sprocketTeeth} onChange={v=>change('sprocketTeeth',v)} disabled={!!lockedSprocket}/>}
- </div></details>}
- <div className="assumptions-hint"><Info size={17}/><span>El modelo aplica supuestos estándar de fricción, eficiencia y arranque. Consulta el desglose técnico para verlos y revisar si describen tu equipo.</span></div>
- {selectedBelt&&!selectedMaterial&&<label className="field calculationname"><span>Material / varilla de ficha (captura manual)</span><input className="textcontrol" value={s.source.match(/ · Material manual: ([^·]+)/)?.[1]?.trim()||''} onChange={e=>setS(p=>({...p,source:p.source.replace(/ · Material manual: [^·]+/,'')+(e.target.value?' · Material manual: '+e.target.value:'')}))} placeholder="Ej. Polipropileno · varilla de polietileno"/></label>}
- <div className="fieldgrid meta-fields">{!selectedBelt&&<label className="field"><span>Referencia de banda / sprocket</span><input className="textcontrol" value={s.source} onChange={e=>set({source:e.target.value})} placeholder="Fabricante, modelo y ficha técnica"/></label>}<label className="field"><span>Condiciones de operación</span><input className="textcontrol" value={s.duty} onChange={e=>set({duty:e.target.value})} placeholder="Horas al día, arranques frecuentes, ambiente"/></label></div>
- {validation.errors.length>0&&<div className="errorbox" role="alert">{validation.errors.map(e=><p key={e}>{e}</p>)}</div>}
- <div className="actionrow"><button className="savecalc" disabled={!r} onClick={()=>{setShowDetails(true);setAction('Cálculo actualizado. Revisa los criterios en resultados.');}}><CheckCircle2 size={17}/> Calcular y verificar</button><button className="secondaryaction" disabled={!r} onClick={save}><Save size={17}/>{editId?'Actualizar cálculo':'Guardar cálculo'}</button>{editId&&<button className="secondaryaction" onClick={()=>{setEditId(null);set({tag:''});}}>Cancelar edición</button>}</div>
+ const [boot]=useState(readState);
+ const [s,setS]=useState<ProjectState>(boot.data);
+ const [notice,setNotice]=useState(boot.notice);
+ const [storageBlocked,setStorageBlocked]=useState(boot.blocked);
+ const [manufacturer,setManufacturer]=useState('');
+ const [series,setSeries]=useState('');
+ const [selectionRatio,setSelectionRatio]=useState<number|null>(null);
+ const [simHz,setSimHz]=useState<number>(60);
+ const [editId,setEditId]=useState<string|null>(null);
+ const [showErrors,setShowErrors]=useState(false);
+ const [status,setStatus]=useState('');
+ const fileRef=useRef<HTMLInputElement>(null);
+ const patch=(p:Partial<ProjectState>)=>setS(prev=>({...prev,...p}));
+ const change=(key:keyof ConveyorInput,value:number)=>setS(prev=>({...prev,x:{...prev.x,[key]:value}}));
+ const x=s.x;
+ const selectedBelt=BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'));
+ const materialName=s.source.match(/ · Material: ([^·]+) · Varilla:/)?.[1]?.trim()||'';
+ const beltMats=selectedBelt?((automaticMass as Record<string,Mat[]>)[selectedBelt.id]?.length?(automaticMass as Record<string,Mat[]>)[selectedBelt.id]:MATERIALS[selectedBelt.id]||[]):[];
+ const material=beltMats.find(m=>m.name===materialName);
+ const teethLocked=Number(s.source.match(/ · Sprocket catalogado: (\d+)/)?.[1]||0);
+ const selectedSeries=selectedBelt?Number(selectedBelt.id.match(/\d+/)?.[0]):Number(series);
+ const gears=selectedBelt?(GEARS[selectedBelt.id]||GEARS_BY_SERIES[selectedSeries]):undefined;
+ const availableSeries=[...new Set(BELTS.map(b=>Number(b.id.match(/\d+/)?.[0])))].sort((a,b)=>a-b);
+ const isCatalog=manufacturer==='intralox'||!!selectedBelt;
+ const errors=useMemo(()=>validateInput(x),[x]);
+ const r=useMemo(()=>{if(errors.length)return null;try{return calculateDrive(x)}catch{return null;}},[x,errors]);
+ const chosen=r?(selectionRatio===null?r.selected:r.candidates.find(c=>sameRatio(c.ratio,selectionRatio))??r.selected):null;
+ const records=s.saved;
+ const allSaved=records.length;
+ useEffect(()=>{if(storageBlocked)return;try{localStorage.setItem(KEY,JSON.stringify(s));}catch{setStatus('No se pudo guardar el expediente en este navegador. Exporta un respaldo JSON.');}},[s,storageBlocked]);
+ const clearProject=()=>{if(!window.confirm('¿Iniciar un proyecto nuevo? Se borrarán TODOS los datos ingresados y los equipos guardados en este navegador. Exporta tu respaldo antes de continuar. Esta acción no se puede deshacer.'))return;
+  localStorage.removeItem(KEY);localStorage.removeItem('cdc-calculations-v1');localStorage.removeItem('cdc-project-v1');localStorage.removeItem('cdc-modular-belt-v1');
+  setStorageBlocked(false);setS({...initial,x:{...blankInput},saved:[]});setManufacturer('');setSeries('');setSelectionRatio(null);setSimHz(60);setEditId(null);setShowErrors(false);setStatus('Proyecto nuevo: entradas vacías y expediente limpio.');setNotice('');};
+ const selectBelt=(id:string)=>{const b=BELTS.find(v=>v.id===id);setSelectionRatio(null);
+  setS(prev=>({...prev,source:b?'Intralox '+b.name+' — '+b.url:'',x:{...prev.x,beltPitchMm:b?.pitch||0,beltSurfaceMassKgPerM2:0,sprocketTeeth:0}}));};
+ const selectMaterial=(value:string)=>{const m=beltMats.find(v=>v.name===value);
+  setS(prev=>({...prev,source:prev.source.replace(/ · Material: [^·]+ · Varilla: [^·]+/,'').replace(/ · Material manual: [^·]+/,'')+(m?' · Material: '+m.name+' · Varilla: configuración documentada':''),x:{...prev.x,beltSurfaceMassKgPerM2:m?.mass??0,...(m?.widthM?{widthM:m.widthM}:{})}}));};
+ const selectSprocket=(teeth:number)=>setS(prev=>({...prev,x:{...prev.x,sprocketTeeth:teeth},source:prev.source.replace(/ · Sprocket catalogado: \d+/,'')+(teeth?' · Sprocket catalogado: '+teeth:'')}));
+ function save(){
+  setShowErrors(true);if(!r||!chosen){setStatus('Completa las entradas y elige una propuesta de motorreductor.');return;}
+  const tag=s.tag.trim()||'EQ-'+String(records.length+1).padStart(2,'0');
+  if(records.some(v=>v.tag.toLowerCase()===tag.toLowerCase()&&v.id!==editId)){setStatus('Ya existe un equipo con ese TAG. Cambia el identificador o edita el existente.');return;}
+  const selectedResults={...r,selected:chosen};
+  const item:SavedCalculation={id:editId||crypto.randomUUID(),tag,input:{...x},results:selectedResults,selectedRatio:chosen.ratio,createdAt:new Date().toISOString(),version:MODEL_VERSION,source:s.source,duty:s.duty,
+   commercial:{source:'',motorKw:null,outputRpm:null,nominalTorqueNm:null,peakTorqueNm:null,manufacturerFactor:null,requiredManufacturerFactor:null,thermalOutputKw:null,radialRequiredN:null,radialAllowedN:null,axialRequiredN:null,axialAllowedN:null},verification:null};
+  setS(prev=>({...prev,tag:'',saved:editId?prev.saved.map(v=>v.id===editId?item:v):[...prev.saved,item]}));setEditId(null);
+  setStatus('Equipo '+tag+' guardado con la propuesta '+n(chosen.motorHp)+' HP · '+n(chosen.ratio)+':1.');
+ }
+ function load(item:SavedCalculation,duplicate=false){
+  const belt=BELTS.find(b=>item.source.startsWith('Intralox '+b.name+' —'));
+  setManufacturer(belt?'intralox':'manual');setSeries(belt?String(Number(belt.id.match(/\d+/)?.[0])):'');setS(prev=>({...prev,x:{...item.input},source:item.source,duty:item.duty,tag:duplicate?item.tag+'-COPIA':item.tag}));
+  setSelectionRatio(item.selectedRatio??item.results.selected?.ratio??null);setEditId(duplicate?null:item.id);setShowErrors(false);setStatus(duplicate?'Copia cargada como equipo nuevo.':'Editando '+item.tag+'.');
+  window.scrollTo?.({top:0,behavior:'smooth'});
+ }
+ function exp(which:'pdf'|'csv'|'xlsx'|'json'){
+  try{const p={projectName:s.projectName};if(which==='pdf')exportPdf(p,records);else if(which==='csv')exportCsv(p,records);else if(which==='json')exportProject(p,records);else void exportExcel(p,records).catch(e=>setStatus(String(e)));setStatus('Exportación iniciada. El expediente no se modifica.');}catch(e){setStatus(e instanceof Error?e.message:'No se pudo exportar.');}
+ }
+ async function importJson(file:File){try{if(file.size>5_000_000)throw Error('El archivo es demasiado grande.');const doc=JSON.parse(await file.text());if(doc.format!=='conveyor-drive-project'||!Array.isArray(doc.items))throw Error('Formato de expediente no válido.');const items=doc.items.map(normalizeSaved);
+  if(records.length&&!confirm('Importar reemplazará los equipos guardados. ¿Continuar?'))return;
+  setStorageBlocked(false);patch({projectName:str(doc.project?.projectName),saved:items,tag:'',source:'',x:{...blankInput}});setEditId(null);setStatus(items.length+' equipos importados.');}catch(e){setStatus(e instanceof Error?e.message:'No se pudo importar.');}}
+ const mainInputs:(keyof ConveyorInput)[]=['length','widthM','productLoadTotalKg','speedMMin','inclineDeg'];
+ return <main className="app new-flow"><div className="flow-shell">
+ <header className="flow-header"><div className="brand"><span className="brandmark"><Calculator size={21}/></span><div><span className="overline">CÁLCULO Y SELECCIÓN DE ACCIONAMIENTOS</span><h1>Conveyor Drive <small>v{MODEL_VERSION}</small></h1></div></div>
+  <button className="danger-outline" onClick={clearProject}><RotateCcw size={16}/> Nuevo proyecto / Restablecer todo</button></header>
+ {notice&&<div className="statusbox partial"><Info size={16}/><span>{notice}</span></div>}
+ <div className="flow-intro"><div><span className="kicker">TRANSPORTADORES DE BANDA MODULAR</span><h2>Calcula, compara y prepara tu pedimento</h2><p>Selecciona la banda y los datos básicos. El cálculo genera propuestas para que elijas una combinación y la guardes por equipo.</p></div><Gauge size={31}/></div>
+ <section className="flow-panel" id="proyecto"><div className="flow-title"><span className="flow-step">01</span><div><h3>Información del proyecto</h3><p>Identifica cada transportador antes de guardarlo en el expediente.</p></div></div>
+  <div className="flow-grid two"><label className="field"><span>Nombre del proyecto</span><input className="textcontrol" value={s.projectName} onChange={e=>patch({projectName:e.target.value})} placeholder="Ej. Línea de envasado"/></label>
+  <label className="field"><span>ID / TAG del equipo</span><input className="textcontrol" value={s.tag} onChange={e=>patch({tag:e.target.value})} placeholder="Ej. TR-01"/></label></div></section>
+ <section className="flow-panel" id="entradas"><div className="flow-title"><span className="flow-step">02</span><div><h3>Banda y datos de entrada</h3><p>Solo lo necesario para calcular motor, reductor y velocidad.</p></div></div>
+  <div className="flow-grid three"><label className="field"><span>Fabricante</span><select aria-label="Fabricante" className="textcontrol" value={isCatalog?'intralox':manufacturer} onChange={e=>{setManufacturer(e.target.value);setSeries('');selectBelt('');}}><option value="">Seleccionar fabricante</option><option value="intralox">Intralox</option><option value="manual">Otro fabricante / manual</option></select></label>
+  {isCatalog&&<label className="field"><span>Serie</span><select aria-label="Serie" className="textcontrol" value={selectedBelt?String(selectedSeries):series} onChange={e=>{setSeries(e.target.value);selectBelt('');}}><option value="">Seleccionar serie</option>{availableSeries.map(v=><option value={String(v)} key={v}>Serie {v}</option>)}</select></label>}
+  {isCatalog&&<label className="field"><span>Modelo / estilo</span><select aria-label="Modelo" className="textcontrol" value={selectedBelt?.id||''} onChange={e=>selectBelt(e.target.value)}><option value="">Seleccionar modelo</option>{BELTS.filter(b=>Number(b.id.match(/\d+/)?.[0])===selectedSeries).map(b=><option key={b.id} value={b.id}>{b.name.split(' · ')[1]||b.name}</option>)}</select></label>}</div>
+  {selectedBelt&&<div className="flow-source"><CheckCircle2 size={15}/> Banda {selectedBelt.name}, paso de {n(selectedBelt.pitch,2)} mm <a href={selectedBelt.url} target="_blank" rel="noreferrer">Ver ficha Intralox</a></div>}
+  {selectedBelt&&<div className="flow-grid two"><label className="field"><span>Material y configuración de varilla</span><select aria-label="Material" className="textcontrol" value={material?.name||''} onChange={e=>selectMaterial(e.target.value)}><option value="">Seleccionar material / peso manual</option>{beltMats.map((m,i)=><option key={i} value={m.name}>{m.name}{m.widthM?' · '+n(m.widthM*1000,0)+' mm':''}</option>)}</select><small>{material?'Peso documentado '+n(material.mass,3)+' kg/m² · bloqueado':'Si esta variante no tiene masa publicada, captura la que indica su ficha. Nunca se utiliza el peso de otra banda.'}</small></label>
+  {gears&&<label className="field"><span>Sprocket motriz</span><select aria-label="Sprocket" className="textcontrol" value={teethLocked||''} onChange={e=>selectSprocket(Number(e.target.value))}><option value="">Seleccionar dientes</option>{gears.items.map(g=><option key={g.teeth} value={g.teeth}>{g.teeth} dientes · Ø primitivo {n(g.pitch,1)} mm</option>)}</select><small>El número de dientes se protege al seleccionarlo. <a href={gears.url} target="_blank" rel="noreferrer">Ficha de sprockets</a></small></label>}</div>}
+  <div className="flow-grid three flow-inputs">{mainInputs.map(key=><InputField key={key} f={field(key)} value={x[key]} onChange={v=>change(key,v)} locked={key==='widthM'&&!!material?.widthM} optional={key==='inclineDeg'}/>)}</div>
+  {(!selectedBelt||!material||!teethLocked)&&<div className="manual-block"><div className="manual-heading"><Info size={17}/><span>Datos adicionales indispensables para completar el cálculo</span></div>
+  <div className="flow-grid three">
+   {(!selectedBelt||!material)&&<InputField f={field('beltSurfaceMassKgPerM2')} value={x.beltSurfaceMassKgPerM2} onChange={v=>change('beltSurfaceMassKgPerM2',v)}/>}
+   {!selectedBelt&&<InputField f={field('beltPitchMm')} value={x.beltPitchMm} onChange={v=>change('beltPitchMm',v)}/>}
+   {(!selectedBelt||!gears||!teethLocked)&&<InputField f={field('sprocketTeeth')} value={x.sprocketTeeth} onChange={v=>change('sprocketTeeth',v)}/>}
+  </div>
+  {(manufacturer==='manual'||(!material&&selectedBelt))&&<label className="field manual-ref"><span>Material, varilla o referencia de ficha manual</span><input className="textcontrol" placeholder="Ej. PP / varilla PE · referencia" value={s.source.match(/ · Material manual: (.+)$/)?.[1]||''} onChange={e=>patch({source:s.source.replace(/ · Material manual: .+$/,'')+(e.target.value?' · Material manual: '+e.target.value:'')})}/></label>}
+  </div>}
+  <div className="input-assumptions"><Info size={16}/><span>Supuestos internos de fricción, eficiencia y arranque quedan documentados en el desglose técnico. Velocidad nominal base del motor: {n(x.motorRpm,0)} rpm a 60 Hz.</span></div>
+  <div className="flow-actions"><button className="primary" onClick={()=>{setShowErrors(true);setStatus(r?'Resultados recalculados. Selecciona una opción para guardarla.':'Completa los datos indispensables para continuar.');}}><Calculator size={17}/> Calcular y revisar</button></div>
+  {showErrors&&errors.length>0&&<div className="form-errors"><b>Faltan datos o hay valores fuera de rango:</b><p>{errors.filter(e=>!/Fricción|Eficiencia|Factor|Longitud real|Tiempo de aceleración/.test(e)).join(' · ')||errors[0]}</p></div>}
  </section>
- <section className="resultcard"><div className="resulthead"><div><span className="kicker">RESULTADO</span><h3>Selección de motorreductor</h3><p className="muted">Estimación basada en las condiciones ingresadas.</p></div>{r&&<span className="livepill">ACTUALIZADO</span>}</div>{r?<><Summary r={r} x={x}/>{x.inclineDeg<0&&<div className="statusbox partial"><AlertTriangle size={17}/><p>Descenso: verificar frenado, retención y parada incluso si la fuerza neta es positiva.</p></div>}<button className="detailtoggle" onClick={()=>setShowDetails(v=>!v)} aria-expanded={showDetails}><span><Settings2 size={16}/> {showDetails?'Ocultar':'Ver'} desglose técnico y supuestos</span><span>{showDetails?'−':'+'}</span></button>{showDetails&&<><div className="details">{resultRows(r).map(([label,value,unit])=><div key={label}><span>{label}</span><b>{n(value)} {unit}</b></div>)}</div><div className="technical-note"><b>Supuestos internos del modelo</b><p>Fricción superior μ={n(x.frictionCoefficient)} y retorno μ={n(x.returnFriction)}; eficiencia del reductor {n(x.reducerEfficiency*100,0)} %; transmisión externa {n(x.mechanicalEfficiency*100,0)} %; factor de diseño {n(x.serviceFactor)}. El arranque usa {n(x.accelerationTimeS)} s y factor {n(x.startFrictionFactor)}. La masa equivalente giratoria se toma como {n(x.rotatingEquivalentMassKg)} kg porque no se ingresan inercias reales de motor, reductor y rodillos; por ello el torque de arranque es preliminar. Confirma los supuestos y capacidades con las fichas del equipo antes de seleccionar el motor.</p></div></>}</>:<div className="statusbox bad"><AlertTriangle size={18}/><p>Completa los datos obligatorios. No se generan resultados con entradas incompletas.</p></div>}
- <section className="verifycard"><div className="cardtitle"><div><h3>Verificar motorreductor comercial</h3><p>Datos reales de un equipo; no se inventan capacidades.</p></div></div><button className="secondaryaction" aria-pressed={s.verify} onClick={()=>set({verify:!s.verify})}>{s.verify?'Ocultar verificación':'Activar verificación'}</button>
- {s.verify&&<><label className="field calculationname"><span>Fabricante, modelo y fuente</span><input className="textcontrol" value={s.commercial.source} onChange={e=>set({commercial:{...s.commercial,source:e.target.value}})} placeholder="Referencia y revisión del catálogo"/></label><div className="fieldgrid">{commercialFields.map(f=><div className="field" key={f.key}><div className="fieldlabel"><label htmlFor={'c-'+f.key}>{f.label}</label><Help text={f.help}/></div><div className="control"><input id={'c-'+f.key} type="number" min="0" step="any" value={s.commercial[f.key]??''} placeholder="Sin dato" onFocus={e=>e.target.select()} onChange={e=>{const val=e.target.valueAsNumber;set({commercial:{...s.commercial,[f.key]:Number.isFinite(val)&&val>=0?val:null}});}}/><em>{f.unit}</em></div></div>)}</div>
- {r&&s.commercial.outputRpm!==null&&s.commercial.outputRpm>0&&(()=>{
- const rpm60=s.commercial.outputRpm!;
- const speed60=rpm60/x.externalRatio*r.advanceM;
- const hz=60*x.speedMMin/speed60;
- return <div className="recommendation"><div className="recommendationhead"><h4>Comportamiento del motorreductor real</h4></div>
- <div className="recommendationgrid">{[['Velocidad a 60 Hz',speed60,'m/min'],['Velocidad a 40 Hz',speed60*40/60,'m/min'],['Frecuencia para velocidad requerida',hz,'Hz'],['RPM del reductor a frecuencia requerida',rpm60*hz/60,'rpm']].map(([label,value,unit])=><article className="recommendationitem" key={String(label)}><div><small>{label}</small><b>{n(value as number)} {unit}</b></div></article>)}</div>
- <p className="muted">{hz<40||hz>60?'No alcanza la velocidad objetivo en el intervalo 40–60 Hz; se requiere otra relación o verificación de operación fuera de este intervalo.':'Velocidad cinemáticamente alcanzable; verificar torque, motor, variador y capacidad térmica antes de aprobar.'}</p>
- </div>;
-})()}
- {verification&&<><div className={'statusbox '+(verification.status==='fail'?'bad':'partial')}><b>{verification.status==='fail'?'NO CUMPLE · CRITERIOS INGRESADOS':'VERIFICACIÓN PARCIAL · CRITERIOS INGRESADOS'}</b></div><div className="checklist">{verification.checks.map(c=><div key={c.label}><div><b>{c.label}</b><small>{c.required!==null||c.available!==null?'Requerido: '+n(c.required)+' '+c.unit+' · Disponible: '+n(c.available)+' '+c.unit:''}</small>{c.note&&<small>{c.note}</small>}</div><span className={'checkbadge '+c.status}>{statusText(c.status)}</span></div>)}</div></>}</>}
- </section></section></div>
- <section className="inputcard savedcard"><div className="cardtitle"><div><h3>Expediente actual <span className="savedcount">{s.saved.length}</span></h3><p>Exportar nunca elimina cálculos; conserva un respaldo JSON.</p></div></div>
- {!s.saved.length?<div className="emptycalc"><FileText size={24}/><span>Aún no hay cálculos guardados.</span></div>:<div className="savedlist">{s.saved.map(it=><article className="saveditem" key={it.id}><div className="savedinfo"><b>{it.tag}</b><span>{it.results.selected?n(it.results.selected.motorHp)+' HP · '+n(it.results.selected.ratio)+':1':'Sin combinación válida'} · Modelo {it.version}</span><small>{new Date(it.createdAt).toLocaleString('es-MX')}</small></div><button className="iconaction" title="Editar" aria-label={'Editar '+it.tag} onClick={()=>loadItem(it,false)}><Edit3 size={16}/></button><button className="iconaction" title="Duplicar" aria-label={'Duplicar '+it.tag} onClick={()=>loadItem(it,true)}><Copy size={16}/></button><button className="removeitem" title="Eliminar" aria-label={'Eliminar '+it.tag} onClick={()=>{if(confirm('¿Eliminar '+it.tag+'?')){set({saved:s.saved.filter(i=>i.id!==it.id)});if(editId===it.id)setEditId(null);}}}><Trash2 size={16}/></button></article>)}</div>}
- <div className="savedfooter wrap"><button className="secondaryaction" disabled={!s.saved.length} onClick={()=>{if(confirm('¿Vaciar el expediente? Esta acción no se puede deshacer.')){set({saved:[]});setEditId(null);}}}>Vaciar</button><button className="secondaryaction" onClick={()=>fileRef.current?.click()}><Upload size={15}/> Importar JSON</button><input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={e=>{const file=e.target.files?.[0];if(file)void importFile(file);e.target.value='';}}/><button className="secondaryaction" disabled={!s.saved.length} onClick={()=>exportAction('json')}>Respaldo JSON</button><button className="secondaryaction" disabled={!s.saved.length} onClick={()=>exportAction('csv')}>CSV</button><button className="secondaryaction" disabled={!s.saved.length} onClick={()=>exportAction('xlsx')}>Excel .xlsx</button><button className="exportbutton" disabled={!s.saved.length} onClick={()=>exportAction('pdf')}><Download size={16}/> PDF</button></div>
- </section><div role="status" className="actionstatus">{action}</div>
- <section className="bottomrow"><div className="tip"><Info size={19}/><div><b>Límites de ingeniería</b><p>Banda modular recta únicamente. No valida curvas, tensión admisible de banda, número de sprockets, ejes, retención, frenado, seguridad, inercias no ingresadas ni capacidad real sin datos de fabricante.</p></div></div><details className="scope"><summary>Fórmulas y referencias</summary><p>Consultar modelo y alcance antes de usar los resultados en producción.</p><a href={import.meta.env.BASE_URL+'docs/formulas.md'} target="_blank" rel="noreferrer">Modelo matemático</a> · <a href={import.meta.env.BASE_URL+'docs/references.md'} target="_blank" rel="noreferrer">Referencias</a></details></section><footer>CONVEYOR DRIVE · Expediente local · Modelo {MODEL_VERSION}</footer>
- </main>;
+ <section className="flow-panel" id="resultados"><div className="flow-title"><span className="flow-step">03</span><div><h3>Resultados principales</h3><p>Resumen rápido del dimensionamiento.</p></div></div>
+ {r?<><div className="flow-metrics">
+  <ResultCard label="Potencia requerida" value={r.motorPowerKw} unit="kW"/>
+  <ResultCard label="Torque de diseño" value={r.designTorqueNm} unit="N·m"/>
+  <ResultCard label="RPM requeridas a la salida" value={r.requiredGearboxOutputRpm} unit="rpm"/>
+  <ResultCard label="Relación teórica" value={r.theoreticalGearRatio} unit=":1"/>
+  <ResultCard label="Torque de arranque preliminar" value={r.startTorqueNm} unit="N·m"/>
+  <ResultCard label="Velocidad solicitada" value={x.speedMMin} unit="m/min"/></div>
+ {r.regime!=='motor'&&<div className="statusbox bad"><AlertTriangle size={18}/> Régimen de frenado o sin demanda motriz: se requiere evaluación adicional.</div>}</>:<p className="empty-flow">Completa los datos para visualizar los resultados sin valores de ejemplo que puedan confundirse con los de tu equipo.</p>}
+ </section>
+ <section className="flow-panel" id="motorreductor"><div className="flow-title"><span className="flow-step">04</span><div><h3>Propuesta de motorreductor</h3><p>Compara alternativas cercanas y selecciona la que quieres incluir en tu pedimento.</p></div></div>
+ {r&&chosen?<><div className="proposed-summary"><div><span>Potencia propuesta</span><strong>{n(chosen.motorHp)} HP</strong></div><div><span>Relación del reductor</span><strong>{n(chosen.ratio)}:1</strong></div><div><span>Salida a 60 Hz</span><strong>{n(chosen.outputRpm,2)} rpm</strong></div><div><span>Torque disponible estimado</span><strong>{n(chosen.availableOutputTorqueNm,2)} N·m</strong></div></div>
+ <p className="muted">Elige una relación y potencia orientativas. {chosen.theoretical?'La relación seleccionada es calculada, no un modelo de catálogo.':'El número de parte, la disponibilidad y la capacidad del reductor deben confirmarse con el proveedor.'}</p></>:<p className="empty-flow">La propuesta aparecerá al completar un cálculo válido.</p>}
+ {r&&<CandidateChooser r={r} chosen={chosen} onPick={setSelectionRatio}/>}
+ </section>
+ <section className="flow-panel" id="variador"><details className="flow-details"><summary><div className="flow-title"><span className="flow-step">05</span><div><h3>Propuesta con variador de frecuencia</h3><p>Velocidades a 60 Hz, 40 Hz y frecuencia para la velocidad objetivo.</p></div></div><ChevronDown size={20}/></summary>
+ {chosen?<div className="details-body"><div className="flow-metrics">
+ <ResultCard label="Velocidad a 60 Hz" value={chosen.speedMMin} unit="m/min"/>
+ <ResultCard label="Velocidad a 40 Hz" value={chosen.speedAt40MMin} unit="m/min"/>
+ <ResultCard label="Frecuencia para objetivo" value={chosen.hzRequired} unit="Hz"/>
+ <ResultCard label="Objetivo de banda" value={x.speedMMin} unit="m/min"/></div>
+ <div className="vfd-playground"><label className="field"><span>Simular frecuencia del variador (Hz)</span><input className="textcontrol" type="number" min="1" max="120" step=".5" value={simHz} onChange={e=>setSimHz(Number(e.target.value))}/></label><div><span>Velocidad estimada de banda</span><strong>{n(chosen.speedMMin*simHz/60,2)} m/min</strong><small>{simHz<40||simHz>60?'Fuera del intervalo de referencia 40–60 Hz. Requiere comprobación específica.':'Estimación proporcional. Confirmar deslizamiento y límites del conjunto.'}</small></div></div>
+ </div>:<div className="details-body"><p>Primero calcula y selecciona un motorreductor.</p></div>}
+ </details></section>
+ <section className="flow-panel" id="tecnico"><details className="flow-details"><summary><div className="flow-title"><span className="flow-step">06</span><div><h3>Desglose técnico y supuestos</h3><p>Fuerzas, geometría, fórmulas y valores internos para revisión de ingeniería.</p></div></div><ChevronDown size={20}/></summary>
+ <div className="details-body">{r?<><div className="detail-values">{resultRows({...r,selected:chosen}).map(([label,value,unit])=><div key={label}><span>{label}</span><b>{n(value)} {unit}</b></div>)}</div>
+ <p className="muted">Fricción superior μ={n(x.frictionCoefficient)} · retorno μ={n(x.returnFriction)} · eficiencia reductor {n(x.reducerEfficiency*100,0)} % · transmisión {n(x.mechanicalEfficiency*100,0)} % · factor de diseño {n(x.serviceFactor)}. Inercias rotativas no medidas: se asumen cero, por lo que el arranque es preliminar.</p></>:<p>Requiere completar entradas.</p>}</div></details></section>
+ <section className="flow-panel" id="expediente"><div className="flow-title"><span className="flow-step">07</span><div><h3>Expediente de equipos</h3><p>Guarda varias unidades, edítalas y genera un reporte con su propuesta elegida.</p></div></div>
+ <div className="flow-actions"><button className="primary" disabled={!r||!chosen} onClick={save}><Save size={16}/>{editId?'Actualizar equipo':'Agregar equipo al expediente'}</button>{editId&&<button className="secondaryaction" onClick={()=>{setEditId(null);patch({tag:''});}}>Cancelar edición</button>}</div>
+ {!allSaved?<p className="empty-flow">Aún no hay equipos guardados.</p>:<div className="dossier-list">{records.map(item=><article key={item.id} className="dossier-row"><div className="dossier-text"><b>{item.tag}</b><span>{n(item.results.selected?.motorHp)} HP · {n(item.results.selected?.ratio)}:1 · {n(item.input.speedMMin)} m/min</span><small>{item.source.split(' — ')[0]||'Banda manual'} · {new Date(item.createdAt).toLocaleDateString('es-MX')}</small></div>
+ <div className="dossier-actions"><button title="Editar equipo" aria-label={'Editar '+item.tag} onClick={()=>load(item)}><Edit3 size={17}/></button><button title="Duplicar equipo" aria-label={'Duplicar '+item.tag} onClick={()=>load(item,true)}><Copy size={17}/></button><button title="Eliminar equipo" aria-label={'Eliminar '+item.tag} onClick={()=>{if(window.confirm('¿Eliminar el equipo '+item.tag+' del expediente?'))patch({saved:records.filter(i=>i.id!==item.id)});}}><Trash2 size={17}/></button></div></article>)}</div>}
+ <div className="export-strip"><button disabled={!allSaved} onClick={()=>exp('pdf')}><Download size={16}/> PDF profesional</button><button disabled={!allSaved} onClick={()=>exp('xlsx')}>Excel</button><button disabled={!allSaved} onClick={()=>exp('csv')}>CSV</button><button disabled={!allSaved} onClick={()=>exp('json')}>Respaldo JSON</button><button onClick={()=>fileRef.current?.click()}><Upload size={15}/> Importar respaldo</button><input hidden ref={fileRef} type="file" accept="application/json,.json" onChange={e=>{const file=e.target.files?.[0];if(file)void importJson(file);e.target.value='';}}/></div>
+ </section>
+ <section className="flow-panel" id="referencias"><div className="flow-title"><span className="flow-step">08</span><div><h3>Información y referencias</h3><p>Fuentes, fórmulas, versión y alcance del cálculo.</p></div></div>
+ <p className="muted">Catálogo Intralox conservado. Las fichas de material y sprockets dependen de la configuración; lo no documentado se captura manualmente. La propuesta es un predimensionamiento y no certifica capacidad mecánica, térmica, seguridad, frenado ni compatibilidad del VFD.</p>
+ <div className="reference-links"><a href={import.meta.env.BASE_URL+'docs/formulas.md'} target="_blank" rel="noreferrer">Memoria de cálculo</a><a href={import.meta.env.BASE_URL+'docs/references.md'} target="_blank" rel="noreferrer">Bibliografía y datos comerciales</a></div></section>
+ {status&&<div className="flow-status" role="status">{status}<button onClick={()=>setStatus('')}>Cerrar</button></div>}
+ <footer>CONVEYOR DRIVE · Modelo {MODEL_VERSION} · Los datos del expediente se guardan localmente en este navegador.</footer>
+ </div></main>;
 }
