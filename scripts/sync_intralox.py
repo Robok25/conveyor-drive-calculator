@@ -107,7 +107,7 @@ def fetch_one(item):
     url = "https://www.intralox.com/belt-finder/modular-plastic-belting/series-"+series+"/"+slug
     try:
         req = Request(url, headers={"User-Agent":"Mozilla/5.0 (compatible; ConveyorDriveCatalog/1.0; engineering-reference)"})
-        with urlopen(req, timeout=14) as response:
+        with urlopen(req, timeout=5) as response:
             html = response.read().decode("utf-8", errors="replace")
         found = parse_weight_table(html)
         if found:
@@ -120,7 +120,7 @@ def main():
     if not BELTS:
         raise SystemExit("No belts found in App.tsx")
     available, missing = {}, []
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=12) as pool:
         futures = [pool.submit(fetch_one, item) for item in BELTS]
         for future in as_completed(futures):
             key, found, err = future.result()
