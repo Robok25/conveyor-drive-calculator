@@ -33,6 +33,6 @@ describe('expediente y seguridad de la interfaz',()=>{
  });
  it('no sobrescribe almacenamiento ilegible',async()=>{localStorage.setItem('cdc-project-v2','invalid');await mount();expect(host.textContent).toContain('No se sobrescribirá');expect(localStorage.getItem('cdc-project-v2')).toBe('invalid');});
  it('relación comercial incompatible y datos ausentes tienen estado explícito',async()=>{
-  localStorage.setItem('cdc-project-v2',JSON.stringify({x:{...DEFAULT_INPUT,speedMMin:1},saved:[],verify:true}));await mount();expect(host.textContent).toContain('SIN COMBINACIÓN VÁLIDA');expect(host.textContent).toContain('NO EVALUABLE');
+  localStorage.setItem('cdc-project-v2',JSON.stringify({x:{...DEFAULT_INPUT,speedMMin:1},saved:[],verify:true}));await mount();expect(host.textContent).toContain('Propuesta para variador de frecuencia');expect(host.textContent).toContain('NO EVALUABLE');
  });
 });
