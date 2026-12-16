@@ -41,7 +41,7 @@ describe('expediente y seguridad de la interfaz',()=>{
   await act(async()=>{selects[0].value='s1100fg';selects[0].dispatchEvent(new Event('change',{bubbles:true}));});
   expect(host.textContent).toContain('Paso 15.2 mm');
   const material=host.querySelector<HTMLSelectElement>('.catalog-grid select')!;
-  await act(async()=>{material.value='Polietileno';material.dispatchEvent(new Event('change',{bubbles:true}));});
+  await act(async()=>{material.value=[...material.options].find(o=>o.value.toLowerCase().startsWith('polyethylene'))?.value||[...material.options].find(o=>o.value.startsWith('Polietileno'))?.value||'';material.dispatchEvent(new Event('change',{bubbles:true}));});
   expect(host.textContent).toContain('Peso documentado: 4.250 kg/m²');
   expect(host.querySelector<HTMLInputElement>('#beltSurfaceMassKgPerM2')).toBeNull();
  });
@@ -50,7 +50,7 @@ describe('expediente y seguridad de la interfaz',()=>{
   const belt=host.querySelector<HTMLSelectElement>('.full-field select')!;
   await act(async()=>{belt.value='s1000mw';belt.dispatchEvent(new Event('change',{bubbles:true}));});
   const material=host.querySelector<HTMLSelectElement>('.catalog-grid select')!;
-  await act(async()=>{material.value='Acetal 37 mm';material.dispatchEvent(new Event('change',{bubbles:true}));});
+  await act(async()=>{material.value=[...material.options].find(o=>o.value.startsWith('Acetal 37 mm'))?.value||'';material.dispatchEvent(new Event('change',{bubbles:true}));});
   expect(host.querySelector<HTMLInputElement>('#widthM')?.disabled).toBe(true);
   expect(host.querySelector<HTMLInputElement>('#widthM')?.value).toBe('0.037');
   expect(host.textContent).toContain('Ancho moldeado 37 mm');
