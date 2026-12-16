@@ -43,6 +43,7 @@ describe('flujo completo de expediente',()=>{
   await mount();await manualCase();
   const variants=host.querySelectorAll<HTMLButtonElement>('.comparison-choice');expect(variants.length).toBeGreaterThan(1);
   await act(async()=>variants[1].click());
+  expect(host.querySelector<HTMLSelectElement>('select[aria-label="Seleccionar motorreductor"]')?.value).not.toBe('');
   await click('Agregar equipo al expediente');
   const saved=JSON.parse(localStorage.getItem('cdc-project-v2')!);
   expect(saved.saved).toHaveLength(1);

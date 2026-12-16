@@ -316,14 +316,14 @@ function CandidateChooser({r,chosen,onPick}:{r:DriveResults;chosen:Candidate|nul
   return score(a)-score(b);
  });
  if(r.regime!=='motor')return <p className="muted">El régimen calculado requiere revisar el accionamiento y el frenado; no se propone un motorreductor sin ese estudio.</p>;
- return <><div className="comparison-grid">{options.slice(0,8).map((c,i)=><button type="button" key={c.ratio} className={'comparison-choice '+(chosen&&sameRatio(chosen.ratio,c.ratio)?'is-selected':'')} onClick={()=>onPick(c.ratio)}>
+ return <><label className="field proposal-selector"><span>Elegir motorreductor para el reporte</span><select aria-label="Seleccionar motorreductor" className="textcontrol" value={chosen?.ratio??''} onChange={e=>onPick(Number(e.target.value))}>{options.map(c=><option key={c.ratio} value={c.ratio}>{n(c.motorHp)} HP · {n(c.ratio)}:1 · 60 Hz {n(c.speedMMin,2)} m/min · objetivo {n(c.hzRequired,1)} Hz{c.theoretical?' · RELACIÓN TEÓRICA':''}</option>)}</select></label><div className="comparison-grid">{options.slice(0,4).map((c,i)=><button type="button" key={c.ratio} className={'comparison-choice '+(chosen&&sameRatio(chosen.ratio,c.ratio)?'is-selected':'')} onClick={()=>onPick(c.ratio)}>
   <span className="choice-head"><span>{c.theoretical?'Relación teórica':'Opción '+(i+1)}</span><span>{chosen&&sameRatio(chosen.ratio,c.ratio)?'✓ Elegido':'Seleccionar'}</span></span>
   <strong>{n(c.motorHp)} HP <small>· {n(c.ratio)}:1</small></strong>
   <span className="choice-data">60 Hz: <b>{n(c.speedMMin,2)} m/min</b> · Objetivo: <b>{n(c.hzRequired,1)} Hz</b></span>
   <span className={'choice-status '+(c.vfdFeasible?'ok':'warn')}>{c.theoretical?'Por buscar en catálogo':c.vfdFeasible?'Ajustable entre 40–60 Hz':'Fuera de 40–60 Hz'}</span>
  </button>)}</div>
- {options.length>8&&<details className="additional-options"><summary>Mostrar todas las relaciones ({options.length})</summary>
- <div className="comparison-grid">{options.slice(8).map(c=><button key={c.ratio} type="button" className={'comparison-choice '+(chosen&&sameRatio(chosen.ratio,c.ratio)?'is-selected':'')} onClick={()=>onPick(c.ratio)}><strong>{n(c.motorHp)} HP · {n(c.ratio)}:1</strong><small>60 Hz: {n(c.speedMMin,2)} m/min · {n(c.hzRequired,1)} Hz objetivo</small></button>)}</div></details>}
+ {options.length>4&&<details className="additional-options"><summary>Mostrar todas las relaciones ({options.length})</summary>
+ <div className="comparison-grid">{options.slice(4).map(c=><button key={c.ratio} type="button" className={'comparison-choice '+(chosen&&sameRatio(chosen.ratio,c.ratio)?'is-selected':'')} onClick={()=>onPick(c.ratio)}><strong>{n(c.motorHp)} HP · {n(c.ratio)}:1</strong><small>60 Hz: {n(c.speedMMin,2)} m/min · {n(c.hzRequired,1)} Hz objetivo</small></button>)}</div></details>}
  <p className="muted">Relaciones y potencias orientativas, no números de parte ni existencias confirmadas. La opción elegida se guardará en el expediente y aparecerá en el PDF para preparar el pedimento. La capacidad de catálogo debe confirmarse antes de comprar.</p>
  </>;
 }
