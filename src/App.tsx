@@ -4,6 +4,19 @@ import {calculateDrive,validateInput,verifyCommercial,MODEL_VERSION} from './cal
 import {exportPdf,exportCsv,exportProject,exportExcel,resultRows,n,type SavedCalculation} from './export/exportPdf';
 import {DEFAULT_INPUT,EMPTY_COMMERCIAL,type ConveyorInput,type CommercialInput,type DriveResults} from './types';
 
+const BELTS=[
+ {id:'s100fg',name:'Serie 100 · Flush Grid',pitch:25.4,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-100/flush-grid'},
+ {id:'s200fg',name:'Serie 200 · Flush Grid',pitch:50.8,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-200/flush-grid'},
+ {id:'s200oh',name:'Serie 200 · Open Hinge',pitch:50.8,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-200/open-hinge'},
+ {id:'s900fg',name:'Serie 900 · Flush Grid',pitch:27.2,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-900/flush-grid'},
+ {id:'s900nt',name:'Serie 900 · Nub Top',pitch:27.2,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-900/nub-toptm'},
+ {id:'s900mfg',name:'Serie 900 · Mold to Width Flush Grid',pitch:27.2,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-900/mold-to-width-flush-grid'},
+ {id:'s1000ft',name:'Serie 1000 · Flat Top',pitch:15.2,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-1000/flat-top'},
+ {id:'s1000mw',name:'Serie 1000 · Mold to Width Flat Top',pitch:15.2,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-1000/mold-to-width-flat-top'},
+ {id:'s1000tab',name:'Serie 1000 · Mold to Width Flat Top with Tabs',pitch:15.2,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-1000/mold-to-width-flat-top-with-tabs'},
+ {id:'s1400fft',name:'Serie 1400 · Flat Friction Top',pitch:25.4,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-1400/flat-friction-top'},
+ {id:'s1600mt',name:'Serie 1600 · Mesh Top',pitch:25.4,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-1600/mesh-toptm'}
+];
 type Field={key:keyof ConveyorInput;label:string;unit:string;step:string;help:string;advanced?:boolean};
 const fields:Field[]=[
  {key:'length',label:'Largo entre centros',unit:'m',step:'.01',help:'Distancia entre ejes; no longitud total de banda.'},
@@ -110,7 +123,7 @@ export default function App(){
  <div className="workspace">
  <section className="inputcard"><div className="cardtitle"><div><h3>Datos del accionamiento {editId?'· Editando':''}</h3><p>Los valores iniciales son ilustrativos; confirma los datos reales.</p></div></div>
  <div className="schematic" aria-label="Esquema idealizado de transportador de banda con distancia entre centros"><div className="belt-sketch"><i/><i/><b>Producto</b></div><div className="dimension">← &nbsp; L entre centros: {n(x.length)} m &nbsp; →</div><div className="sketchmeta">Ancho {n(x.widthM)} m · α {n(x.inclineDeg)}° · Z {n(x.sprocketTeeth,0)} · p {n(x.beltPitchMm)} mm</div></div>
- <label className="field calculationname"><span>Referencia de banda · catálogo inicial</span><select className="textcontrol" defaultValue="manual" onChange={e=>{if(e.target.value==='intralox900')setS(p=>({...p,x:{...p.x,beltPitchMm:27.2},source:'Intralox Serie 900 Flush Grid — ficha oficial; paso 27.2 mm. Confirmar material, masa, sprocket y condiciones.'}));}}><option value="manual">Ingreso manual / otra banda modular</option><option value="intralox900">Intralox Serie 900 Flush Grid · paso 27.2 mm</option></select><small>La selección solo completa el paso documentado. Ingresa la masa y los dientes conforme a la ficha de la configuración real.</small></label>
+ <label className="field calculationname"><span>Banda Intralox · catálogo parcial</span><select className="textcontrol" value={BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'))?.id||'manual'} onChange={e=>{const b=BELTS.find(v=>v.id===e.target.value);if(b)setS(p=>({...p,x:{...p.x,beltPitchMm:b.pitch,beltSurfaceMassKgPerM2:0,sprocketTeeth:0},source:'Intralox '+b.name+' — '+b.url}));else set({source:''});}}><option value="manual">Ingreso manual / otra banda modular</option>{BELTS.map(b=><option key={b.id} value={b.id}>{b.name} · paso {b.pitch} mm</option>)}</select><small>Lista parcial. Al cambiar banda se limpia la masa y los dientes: introdúcelos según material y sprocket real. El paso procede de la ficha oficial.</small>{BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'))&&<a href={BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'))?.url} target="_blank" rel="noreferrer">Consultar ficha del fabricante</a>}</label>
  <div className="statusbox partial"><Info size={18}/><p>Alcance actual: banda modular recta. ThermoDrive requiere un modelo propio y aún no está calculada. Sumitomo se verifica con datos de su ficha de catálogo.</p></div> <div className="fieldgrid">{fields.map(f=><FieldControl key={f.key} f={f} value={x[f.key]} onChange={v=>change(f.key,v)}/>)}</div>
 
  <div className="fieldgrid"><label className="field"><span>Referencia de banda / sprocket</span><input className="textcontrol" value={s.source} onChange={e=>set({source:e.target.value})} placeholder="Fabricante, serie, catálogo y revisión"/></label><label className="field"><span>Condiciones de operación</span><input className="textcontrol" value={s.duty} onChange={e=>set({duty:e.target.value})} placeholder="Horas/día, arranques/h, carga y ambiente"/></label></div>
