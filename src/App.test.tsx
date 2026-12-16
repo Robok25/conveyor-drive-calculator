@@ -14,7 +14,7 @@ describe('expediente y seguridad de la interfaz',()=>{
  it('carga cálculo, guarda, abre impresión y conserva expediente',async()=>{
   const printWindow={opener:null,document:{open:vi.fn(),write:vi.fn(),close:vi.fn()}};
   vi.spyOn(window,'open').mockReturnValue(printWindow as unknown as Window);
-  await mount();await enterManualData();expect(host.textContent).toContain('PROPUESTA CON VARIADOR');await click('Guardar cálculo');expect(host.textContent).toContain('TAG-01');
+  await mount();await enterManualData();expect(host.textContent).toContain('PROPUESTA CON VARIADOR');expect(host.textContent).toContain('Motorreductor propuesto');expect(host.textContent).toContain('Potencia nominal del motor');expect(host.textContent).toContain('Salida del reductor a 60 Hz');await click('Guardar cálculo');expect(host.textContent).toContain('TAG-01');
   await click('PDF');expect(printWindow.document.write).toHaveBeenCalled();expect(host.textContent).toContain('TAG-01');
   expect(JSON.parse(localStorage.getItem('cdc-project-v2')!).saved).toHaveLength(1);
  });
