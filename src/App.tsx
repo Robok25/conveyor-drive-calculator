@@ -285,7 +285,11 @@ function normalizeSaved(raw:any):SavedCalculation{
  if(validateInput(x).length)throw Error('Datos incompletos.');
  const r=calculateDrive(x);
  const ratio=typeof raw.selectedRatio==='number'?raw.selectedRatio:typeof raw.results?.selected?.ratio==='number'?raw.results.selected.ratio:null;
- const selected=ratio===null?r.selected:(r.candidates.find(c=>sameRatio(c.ratio,ratio))??r.selected);
+ const baseline=ratio===null?r.selected:(r.candidates.find(c=>sameRatio(c.ratio,ratio))??r.selected);
+ const storedHp=raw.results?.selected?.motorHp;
+ const hpMin=baseline?Math.max(baseline.requiredMotorHp,r.designPowerHp??0):0;
+ const hp=typeof storedHp==='number'&&MOTOR_HP.includes(storedHp)&&storedHp+1e-8>=hpMin?storedHp:baseline?.motorHp??null;
+ const selected=baseline&&hp!==null?(()=>{const torque=baseline.availableOutputTorqueNm===null||baseline.motorHp===null?null:baseline.availableOutputTorqueNm*hp/baseline.motorHp;const required=Math.max(r.designTorqueNm??0,baseline.startTorqueNm);return {...baseline,motorHp:hp,availableOutputTorqueNm:torque,designMarginPercent:torque===null||required<=0?null:100*(torque/required-1)};})():baseline;
  return {id:typeof raw.id==='string'&&raw.id?raw.id:crypto.randomUUID(),tag:str(raw.tag)||'Equipo sin TAG',input:x,results:{...r,selected},selectedRatio:selected?.ratio,
   createdAt:str(raw.createdAt)||new Date().toISOString(),version:MODEL_VERSION,source:str(raw.source),duty:str(raw.duty),commercial:raw.commercial??{source:'',motorKw:null,outputRpm:null,nominalTorqueNm:null,peakTorqueNm:null,manufacturerFactor:null,requiredManufacturerFactor:null,thermalOutputKw:null,radialRequiredN:null,radialAllowedN:null,axialRequiredN:null,axialAllowedN:null},verification:null};
 }

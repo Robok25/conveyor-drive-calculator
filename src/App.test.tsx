@@ -54,6 +54,10 @@ describe('flujo completo de expediente',()=>{
   expect(saved.saved[0].selectedRatio).toBeGreaterThan(0);
   expect(saved.saved[0].results.selected.ratio).toBe(saved.saved[0].selectedRatio);
   expect(saved.saved[0].results.selected.motorHp).toBe(chosenHp);
+  await act(async()=>{root.unmount();root=createRoot(host);root.render(<App/>);});
+  expect(host.textContent).toContain('EQ-01');
+  await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="Editar EQ-01"]')!.click());
+  expect(Number(host.querySelector<HTMLSelectElement>('select[aria-label="Potencia del motor"]')?.value)).toBe(chosenHp);
   await click('PDF');
   expect(printed.document.write).toHaveBeenCalled();
   const report=printed.document.write.mock.calls[0][0] as string;
