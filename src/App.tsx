@@ -4,31 +4,128 @@ import {calculateDrive,validateInput,verifyCommercial,MODEL_VERSION} from './cal
 import {exportPdf,exportCsv,exportProject,exportExcel,resultRows,n,type SavedCalculation} from './export/exportPdf';
 import {DEFAULT_INPUT,EMPTY_COMMERCIAL,type ConveyorInput,type CommercialInput,type DriveResults} from './types';
 
+// Catálogo de estilos rectos de Intralox. Se registra el estilo como selección
+// independiente porque materiales, ancho y accesorios cambian entre variantes.
+// El paso es de serie; revisar la ficha vinculada antes de liberar un diseño.
+const catalogUrl=(series:number,slug:string)=>`https://www.intralox.com/belt-finder/modular-plastic-belting/series-${series}/${slug}`;
 const BELTS=[
- {id:'s100fg',name:'Serie 100 · Flush Grid',pitch:25.4,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-100/flush-grid'},
- {id:'s200fg',name:'Serie 200 · Flush Grid',pitch:50.8,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-200/flush-grid'},
- {id:'s200oh',name:'Serie 200 · Open Hinge',pitch:50.8,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-200/open-hinge'},
- {id:'s900fg',name:'Serie 900 · Flush Grid',pitch:27.2,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-900/flush-grid'},
- {id:'s900nt',name:'Serie 900 · Nub Top',pitch:27.2,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-900/nub-toptm'},
- {id:'s900mfg',name:'Serie 900 · Mold to Width Flush Grid',pitch:27.2,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-900/mold-to-width-flush-grid'},
- {id:'s1000ft',name:'Serie 1000 · Flat Top',pitch:15.2,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-1000/flat-top'},
- {id:'s1000mw',name:'Serie 1000 · Mold to Width Flat Top',pitch:15.2,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-1000/mold-to-width-flat-top'},
- {id:'s1000tab',name:'Serie 1000 · Mold to Width Flat Top with Tabs',pitch:15.2,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-1000/mold-to-width-flat-top-with-tabs'},
- {id:'s1400fft',name:'Serie 1400 · Flat Friction Top',pitch:25.4,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-1400/flat-friction-top'},
- {id:'s1600mt',name:'Serie 1600 · Mesh Top',pitch:25.4,url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-1600/mesh-toptm'}
+ {id:'s100fg',name:'Serie 100 · Flush Grid',pitch:25.4,url:catalogUrl(100,'flush-grid')},
+ {id:'s100ft',name:'Serie 100 · Flat Top',pitch:25.4,url:catalogUrl(100,'flat-top')},
+ {id:'s100nt',name:'Serie 100 · Nub Top',pitch:25.4,url:catalogUrl(100,'nub-top')},
+ {id:'s200fg',name:'Serie 200 · Flush Grid',pitch:50.8,url:catalogUrl(200,'flush-grid')},
+ {id:'s200oh',name:'Serie 200 · Open Hinge',pitch:50.8,url:catalogUrl(200,'open-hinge')},
+ {id:'s200ft',name:'Serie 200 · Flat Top',pitch:50.8,url:catalogUrl(200,'flat-top')},
+ {id:'s400fg',name:'Serie 400 · Flush Grid',pitch:50.8,url:catalogUrl(400,'flush-grid')},
+ {id:'s400rr',name:'Serie 400 · Raised Rib',pitch:50.8,url:catalogUrl(400,'raised-rib')},
+ {id:'s400ar0',name:'Serie 400 · Angled Roller 0°',pitch:50.8,url:catalogUrl(400,'0-degree-angled-rollertm')},
+ {id:'s400ar30',name:'Serie 400 · Angled Roller 30°',pitch:50.8,url:catalogUrl(400,'30-degree-angled-rollertm')},
+ {id:'s400ar90',name:'Serie 400 · Angled Roller 90°',pitch:50.8,url:catalogUrl(400,'0-78-in-diameter-90-degree-angled-rollertm')},
+ {id:'s400rt',name:'Serie 400 · Roller Top',pitch:50.8,url:catalogUrl(400,'roller-top')},
+ {id:'s400trt',name:'Serie 400 · Transverse Roller Top (TRT)',pitch:50.8,url:catalogUrl(400,'0-85-in-diameter-transverse-roller-toptm-trttm')},
+ {id:'s560ft',name:'Serie 560 · Flat Top',pitch:8,url:catalogUrl(560,'flat-top')},
+ {id:'s560fg',name:'Serie 560 · Flush Grid',pitch:8,url:catalogUrl(560,'flush-grid')},
+ {id:'s560ct',name:'Serie 560 · Cone Top',pitch:8,url:catalogUrl(560,'cone-top')},
+ {id:'s850ft',name:'Serie 850 · Flat Top',pitch:25.4,url:catalogUrl(850,'flat-top')},
+ {id:'s850nt',name:'Serie 850 · Nub Top',pitch:25.4,url:catalogUrl(850,'nub-top')},
+ {id:'s850ct',name:'Serie 850 · Cone Top',pitch:25.4,url:catalogUrl(850,'cone-top')},
+ {id:'s800ft',name:'Serie 800 · Flat Top',pitch:50.8,url:catalogUrl(800,'flat-top')},
+ {id:'s800ohft',name:'Serie 800 · Open Hinge Flat Top',pitch:50.8,url:catalogUrl(800,'open-hinge-flat-top')},
+ {id:'s800pft',name:'Serie 800 · Perforated Flat Top',pitch:50.8,url:catalogUrl(800,'perforated-flat-top')},
+ {id:'s800fg',name:'Serie 800 · Flush Grid',pitch:50.8,url:catalogUrl(800,'flush-grid')},
+ {id:'s800nt',name:'Serie 800 · Nub Top',pitch:50.8,url:catalogUrl(800,'nub-toptm')},
+ {id:'s800mt',name:'Serie 800 · Mesh Top',pitch:50.8,url:catalogUrl(800,'mesh-toptm')},
+ {id:'s900fg',name:'Serie 900 · Flush Grid',pitch:27.2,url:catalogUrl(900,'flush-grid')},
+ {id:'s900nt',name:'Serie 900 · Nub Top',pitch:27.2,url:catalogUrl(900,'nub-toptm')},
+ {id:'s900mfg',name:'Serie 900 · Mold to Width Flush Grid',pitch:27.2,url:catalogUrl(900,'mold-to-width-flush-grid')},
+ {id:'s900rr',name:'Serie 900 · Raised Rib',pitch:27.2,url:catalogUrl(900,'raised-rib')},
+ {id:'s1000ft',name:'Serie 1000 · Flat Top',pitch:15.2,url:catalogUrl(1000,'flat-top')},
+ {id:'s1000mw',name:'Serie 1000 · Mold to Width Flat Top',pitch:15.2,url:catalogUrl(1000,'mold-to-width-flat-top')},
+ {id:'s1000tab',name:'Serie 1000 · Mold to Width Flat Top with Tabs',pitch:15.2,url:catalogUrl(1000,'mold-to-width-flat-top-with-tabs')},
+ {id:'s1000ft85',name:'Serie 1000 · Flat Top, 85 mm de ancho moldeado',pitch:15.2,url:catalogUrl(1000,'flat-top-85-mm-wide')},
+ {id:'s1100fg',name:'Serie 1100 · Flush Grid',pitch:12.7,url:catalogUrl(1100,'flush-grid')},
+ {id:'s1100ft',name:'Serie 1100 · Flat Top',pitch:12.7,url:catalogUrl(1100,'flat-top')},
+ {id:'s1100pft',name:'Serie 1100 · Perforated Flat Top',pitch:12.7,url:catalogUrl(1100,'perforated-flat-top')},
+ {id:'s1100ffg',name:'Serie 1100 · Flush Grid Friction Top',pitch:12.7,url:catalogUrl(1100,'flush-grid-friction-top')},
+ {id:'s1100ffgni',name:'Serie 1100 · Flush Grid Friction Top, sin indentación',pitch:12.7,url:catalogUrl(1100,'flush-grid-friction-top-no-indent')},
+ {id:'s1100ot',name:'Serie 1100 · ONEPIECE Live Transfer Flush Grid',pitch:12.7,url:catalogUrl(1100,'onepiece-live-transfer-flush-grid')},
+ {id:'s1100fgn',name:'Serie 1100 · Flush Grid Nub Top',pitch:12.7,url:catalogUrl(1100,'flush-grid-nub-top')},
+ {id:'s1100edt',name:'Serie 1100 · Embedded Diamond Top',pitch:12.7,url:catalogUrl(1100,'embedded-diamond-top')},
+ {id:'s1100ct',name:'Serie 1100 · Cone Top',pitch:12.7,url:catalogUrl(1100,'cone-top')},
+ {id:'s1100mfg',name:'Serie 1100 · Flush Grid Mold to Width 38/46 mm',pitch:12.7,url:catalogUrl(1100,'flush-grid-mold-to-width-38-mm-and-46-mm-wide')},
+ {id:'s1200ft',name:'Serie 1200 · Flat Top',pitch:38.1,url:catalogUrl(1200,'flat-top')},
+ {id:'s1200fg',name:'Serie 1200 · Flush Grid',pitch:38.1,url:catalogUrl(1200,'flush-grid')},
+ {id:'s1200ns',name:'Serie 1200 · Non Skid',pitch:38.1,url:catalogUrl(1200,'non-skid')},
+ {id:'s1400fft',name:'Serie 1400 · Flat Friction Top',pitch:25.4,url:catalogUrl(1400,'flat-friction-top')},
+ {id:'s1400fg',name:'Serie 1400 · Flush Grid',pitch:25.4,url:catalogUrl(1400,'flush-grid')},
+ {id:'s1400ft',name:'Serie 1400 · Flat Top',pitch:25.4,url:catalogUrl(1400,'flat-top')},
+ {id:'s1400mft',name:'Serie 1400 · Mold to Width Flat Top',pitch:25.4,url:catalogUrl(1400,'mold-to-width-flat-top')},
+ {id:'s1400rt',name:'Serie 1400 · Roller Top',pitch:25.4,url:catalogUrl(1400,'roller-top')},
+ {id:'s1400oft',name:'Serie 1400 · Oval Friction Top',pitch:25.4,url:catalogUrl(1400,'oval-friction-top')},
+ {id:'s1400moft',name:'Serie 1400 · Mold to Width Oval Friction Top',pitch:25.4,url:catalogUrl(1400,'mold-to-width-oval-friction-top')},
+ {id:'s1400msft',name:'Serie 1400 · Mold to Width Square Friction Top',pitch:25.4,url:catalogUrl(1400,'mold-to-width-square-friction-top')},
+ {id:'s1400eft',name:'Serie 1400 · Flat Top Easy Release PLUS',pitch:25.4,url:catalogUrl(1400,'flat-top-easy-release-plus')},
+ {id:'s1400tab',name:'Serie 1400 · Mold to Width Flat Friction Top with Tabs',pitch:25.4,url:catalogUrl(1400,'3-25-in-mold-to-width-flat-friction-top-with-tabs')},
+ {id:'s1400onepiece',name:'Serie 1400 · ONEPIECE Live Transfer Flat Top',pitch:25.4,url:catalogUrl(1400,'onepiecetm-live-transfer-flat-top')},
+ {id:'s1500fg',name:'Serie 1500 · Flush Grid',pitch:12.7,url:catalogUrl(1500,'flush-grid')},
+ {id:'s1500fge',name:'Serie 1500 · Flush Grid with Contained Edge',pitch:12.7,url:catalogUrl(1500,'flush-grid-with-contained-edge')},
+ {id:'s1600ohft',name:'Serie 1600 · Open Hinge Flat Top',pitch:25.4,url:catalogUrl(1600,'open-hinge-flat-top')},
+ {id:'s1600ohftedge',name:'Serie 1600 · Open Hinge Flat Top with Heavy-Duty Edge',pitch:25.4,url:catalogUrl(1600,'open-hinge-flat-top-with-heavy-duty-edge')},
+ {id:'s1600mwohft',name:'Serie 1600 · Mold to Width Open Hinge Flat Top',pitch:25.4,url:catalogUrl(1600,'mold-to-width-open-hinge-flat-top')},
+ {id:'s1600nt',name:'Serie 1600 · Nub Top',pitch:25.4,url:catalogUrl(1600,'nub-toptm')},
+ {id:'s1600mr',name:'Serie 1600 · Mini Rib',pitch:25.4,url:catalogUrl(1600,'mini-rib')},
+ {id:'s1600mt',name:'Serie 1600 · Mesh Top',pitch:25.4,url:catalogUrl(1600,'mesh-toptm')},
+ {id:'s1600mnt',name:'Serie 1600 · Mesh Nub Top',pitch:25.4,url:catalogUrl(1600,'mesh-nub-toptm')},
+ {id:'s1600rog',name:'Serie 1600 · Raised Open Grid',pitch:25.4,url:catalogUrl(1600,'raised-open-grid')},
+ {id:'s1650ft',name:'Serie 1650 · Flat Top',pitch:25.4,url:catalogUrl(1650,'flat-top')},
+ {id:'s1700fg',name:'Serie 1700 · Flush Grid',pitch:38.1,url:catalogUrl(1700,'flush-grid')},
+ {id:'s1700fgnt',name:'Serie 1700 · Flush Grid Nub Top',pitch:38.1,url:catalogUrl(1700,'flush-grid-nub-toptm')},
+ {id:'s1700trt',name:'Serie 1700 · Transverse Roller Top (TRT)',pitch:37.5,url:catalogUrl(1700,'transverse-roller-toptm-trttm')},
+ {id:'s1750fg',name:'Serie 1750 · Flush Grid',pitch:50.8,url:catalogUrl(1750,'flush-grid')},
+ {id:'s1800mt',name:'Serie 1800 · Mesh Top',pitch:63.5,url:catalogUrl(1800,'mesh-toptm')},
+ {id:'s1800ft',name:'Serie 1800 · Flat Top',pitch:63.5,url:catalogUrl(1800,'flat-top')},
+ {id:'s1800ftedge',name:'Serie 1800 · Flat Top with Heavy-Duty Edge',pitch:63.5,url:catalogUrl(1800,'flat-top-with-heavy-duty-edge')},
+ {id:'s1800mrhde',name:'Serie 1800 · Mini Rib with Heavy-Duty Edge',pitch:63.5,url:catalogUrl(1800,'mini-rib-with-heavy-duty-edge')},
+ {id:'s1900rr',name:'Serie 1900 · Raised Rib',pitch:52.6,url:catalogUrl(1900,'raised-rib')},
+ {id:'s2200rfg',name:'Serie 2200 · Radius Flush Grid (apta también para recorrido recto)',pitch:38.1,url:catalogUrl(2200,'radius-flush-grid')},
+ {id:'s2400fg',name:'Serie 2400 · Flush Grid',pitch:50.8,url:catalogUrl(2400,'flush-grid')},
+ {id:'s3000mt',name:'Serie 3000 · Mesh Top',pitch:50.8,url:catalogUrl(3000,'mesh-toptm')},
+ {id:'s4500fg',name:'Serie 4500 · Flush Grid',pitch:50.8,url:catalogUrl(4500,'flush-grid')},
+ {id:'s4500ft',name:'Serie 4500 · Flat Top',pitch:50.8,url:catalogUrl(4500,'flat-top')},
+ {id:'s4500ns',name:'Serie 4500 · Non Skid',pitch:50.8,url:catalogUrl(4500,'non-skid')},
+ {id:'s4500rr',name:'Serie 4500 · Raised Rib',pitch:50.8,url:catalogUrl(4500,'raised-rib')},
+ {id:'s4500edt',name:'Serie 4500 · Embedded Diamond Top',pitch:50.8,url:catalogUrl(4500,'embedded-diamond-top')},
+ {id:'s10000ft',name:'Serie 10000 · Flat Top',pitch:76.2,url:catalogUrl(10000,'flat-top')},
+ {id:'s10000mft',name:'Serie 10000 · Mold to Width Flat Top',pitch:76.2,url:catalogUrl(10000,'mold-to-width-flat-top')},
+ {id:'s10000nsp',name:'Serie 10000 · Non Skid Perforated',pitch:76.2,url:catalogUrl(10000,'non-skid-perforated')},
+ {id:'s10000nsrr',name:'Serie 10000 · Non Skid Raised Rib',pitch:76.2,url:catalogUrl(10000,'non-skid-raised-rib')}
 ];
 type Mat={name:string;mass:number};type Gear={teeth:number;pitch:number;outer:number};
 const MATERIALS:Record<string,Mat[]>={
+ s400fg:[{name:'Polipropileno / Enduralox PP',mass:8.89},{name:'Polietileno',mass:9.28},{name:'Acetal',mass:13.51}],
  s200fg:[{name:'Polipropileno',mass:6.83},{name:'Polietileno',mass:7.03}],
  s200oh:[{name:'Polipropileno',mass:5.08},{name:'Polietileno',mass:5.47}],
  s900fg:[{name:'Polipropileno',mass:3.70},{name:'Enduralox polipropileno',mass:3.70},{name:'Polietileno',mass:3.96},{name:'Acetal',mass:5.62},{name:'HSEC acetal',mass:5.62},{name:'Hi-Temp',mass:5.27},{name:'FR TPES',mass:5.81},{name:'HR nylon',mass:5.40},{name:'HHR nylon',mass:5.40},{name:'Polipropileno detectable A22',mass:4.35}],
- s1000ft:[{name:'Acetal',mass:7.57},{name:'Acetal LF2',mass:7.57},{name:'Polipropileno',mass:5.22},{name:'Polietileno',mass:5.42},{name:'HR nylon',mass:6.43}]
+ s1000ft:[{name:'Acetal',mass:7.57},{name:'Acetal LF2',mass:7.57},{name:'Polipropileno',mass:5.22},{name:'Polietileno',mass:5.42},{name:'HR nylon',mass:6.43}],
+ s10000ft:[{name:'Acetal',mass:31.05},{name:'HSEC acetal',mass:31.05}]
 };
 const GEARS:Record<string,{url:string;items:Gear[]}>={
  s200fg:{url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-200/molded-sprockets',items:[{teeth:6,pitch:102,outer:99},{teeth:10,pitch:163,outer:163},{teeth:16,pitch:257,outer:262}]},
  s200oh:{url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-200/molded-sprockets',items:[{teeth:6,pitch:102,outer:99},{teeth:10,pitch:163,outer:163},{teeth:16,pitch:257,outer:262}]},
  s900fg:{url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-900/molded-sprocket',items:[{teeth:6,pitch:53,outer:56},{teeth:9,pitch:79,outer:81},{teeth:10,pitch:89,outer:91},{teeth:12,pitch:104,outer:109},{teeth:17,pitch:147,outer:150},{teeth:18,pitch:155,outer:160},{teeth:20,pitch:173,outer:178}]},
  s1000ft:{url:'https://www.intralox.com/belt-finder/modular-plastic-belting/series-1000/molded-sprockets',items:[{teeth:16,pitch:79,outer:81},{teeth:24,pitch:117,outer:121},{teeth:30,pitch:147,outer:150},{teeth:32,pitch:155,outer:164}]}
+};
+const GEARS_BY_SERIES:Record<number,{url:string;items:Gear[]}>= {
+ 400:{url:catalogUrl(400,'molded-acetal-sprocket'),items:[{teeth:6,pitch:102,outer:99},{teeth:10,pitch:163,outer:163},{teeth:16,pitch:257,outer:262}]},
+ 800:{url:catalogUrl(800,'molded-sprocket'),items:[{teeth:8,pitch:132,outer:127},{teeth:10,pitch:165,outer:157},{teeth:12,pitch:196,outer:191},{teeth:16,pitch:262,outer:257}]},
+ 1100:{url:catalogUrl(1100,'ez-tracktm-molded-acetal-sprockets'),items:[{teeth:12,pitch:58,outer:58},{teeth:16,pitch:79,outer:79},{teeth:18,pitch:89,outer:89},{teeth:20,pitch:97,outer:97},{teeth:24,pitch:117,outer:119},{teeth:26,pitch:130,outer:130},{teeth:32,pitch:155,outer:157}]},
+ 1200:{url:catalogUrl(1200,'split-metal-sprockets'),items:[{teeth:12,pitch:142,outer:137},{teeth:14,pitch:165,outer:161},{teeth:22,pitch:259,outer:255}]},
+ 1500:{url:catalogUrl(1500,'molded-sprocket'),items:[{teeth:10,pitch:41,outer:46},{teeth:12,pitch:48,outer:53},{teeth:14,pitch:58,outer:61},{teeth:17,pitch:69,outer:73},{teeth:19,pitch:79,outer:82},{teeth:24,pitch:97,outer:101},{teeth:36,pitch:145,outer:150}]},
+ 1600:{url:catalogUrl(1600,'uhmw-polyethylene-sprockets'),items:[{teeth:16,pitch:135,outer:130}]},
+ 1700:{url:catalogUrl(1700,'ultra-abrasion-resistant-polyurethane-sprockets'),items:[{teeth:12,pitch:147,outer:149},{teeth:14,pitch:170,outer:173},{teeth:16,pitch:196,outer:197},{teeth:22,pitch:267,outer:269}]},
+ 2200:{url:catalogUrl(2200,'molded-polypropylene-sprockets'),items:[{teeth:8,pitch:99,outer:102},{teeth:13,pitch:160,outer:163},{teeth:16,pitch:196,outer:198}]},
+ 2400:{url:catalogUrl(2400,'glass-filled-nylon-sprockets'),items:[{teeth:12,pitch:99,outer:99},{teeth:16,pitch:130,outer:132},{teeth:20,pitch:163,outer:163}]},
+ 4500:{url:catalogUrl(4500,'enduralox-polypropylene-composite-split-sprockets'),items:[{teeth:10,pitch:165,outer:170},{teeth:12,pitch:198,outer:203},{teeth:16,pitch:262,outer:267}]},
+ 10000:{url:catalogUrl(10000,'nylon-sprockets'),items:[{teeth:10,pitch:251,outer:246},{teeth:12,pitch:300,outer:297},{teeth:14,pitch:348,outer:345},{teeth:16,pitch:399,outer:396}]}
 };
 type Field={key:keyof ConveyorInput;label:string;unit:string;step:string;help:string;advanced?:boolean};
 const fields:Field[]=[
@@ -136,8 +233,8 @@ export default function App(){
  <div className="workspace">
  <section className="inputcard"><div className="cardtitle"><div><h3>Datos del accionamiento {editId?'· Editando':''}</h3><p>Los valores iniciales son ilustrativos; confirma los datos reales.</p></div></div>
  <div className="schematic" aria-label="Esquema idealizado de transportador de banda con distancia entre centros"><div className="belt-sketch"><i/><i/><b>Producto</b></div><div className="dimension">← &nbsp; L entre centros: {n(x.length)} m &nbsp; →</div><div className="sketchmeta">Ancho {n(x.widthM)} m · α {n(x.inclineDeg)}° · Z {n(x.sprocketTeeth,0)} · p {n(x.beltPitchMm)} mm</div></div>
- <label className="field calculationname"><span>Banda Intralox · catálogo parcial</span><select className="textcontrol" value={BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'))?.id||'manual'} onChange={e=>{const b=BELTS.find(v=>v.id===e.target.value);if(b)setS(p=>({...p,x:{...p.x,beltPitchMm:b.pitch,beltSurfaceMassKgPerM2:0,sprocketTeeth:0},source:'Intralox '+b.name+' — '+b.url}));else set({source:''});}}><option value="manual">Ingreso manual / otra banda modular</option>{BELTS.map(b=><option key={b.id} value={b.id}>{b.name} · paso {b.pitch} mm</option>)}</select><small>Lista parcial. Al cambiar banda se limpia la masa y los dientes: introdúcelos según material y sprocket real. El paso procede de la ficha oficial.</small>{BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'))&&<a href={BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'))?.url} target="_blank" rel="noreferrer">Consultar ficha del fabricante</a>}</label>
- {(()=>{const belt=BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'));if(!belt)return null;const mats=MATERIALS[belt.id]||[];const gear=GEARS[belt.id];const match=s.source.match(/ · Material: ([^·]+) · Varilla: ([^·]+)/);return <><label className="field calculationname"><span>Material de banda</span><select className="textcontrol" value={match?.[1]?.trim()||''} onChange={e=>{const m=mats.find(v=>v.name===e.target.value);setS(p=>({...p,x:{...p.x,beltSurfaceMassKgPerM2:m?.mass||0},source:p.source.replace(/ · Material: [^·]+ · Varilla: [^·]+/,'')+(m?' · Material: '+m.name+' · Varilla: estándar del fabricante':'')}));}}><option value="">Selecciona material / captura manual</option>{mats.map(m=><option key={m.name} value={m.name}>{m.name} · {m.mass} kg/m²</option>)}</select><small>{mats.length?'Masa para configuración estándar de varilla según ficha; verifica la configuración real.':'Material y masa pendientes de integrar; captura la masa manualmente.'}</small></label>{gear&&<label className="field calculationname"><span>Sprocket moldeado de acetal · catálogo parcial</span><select className="textcontrol" value={gear.items.some(g=>g.teeth===x.sprocketTeeth)?String(x.sprocketTeeth):''} onChange={e=>change('sprocketTeeth',Number(e.target.value))}><option value="">Selecciona tamaño / captura manual</option>{gear.items.map(g=><option key={g.teeth} value={g.teeth}>{g.teeth} dientes · primitivo nominal {g.pitch} mm · exterior nominal {g.outer} mm</option>)}</select><small>El cálculo usa paso y dientes; los diámetros se muestran como valores nominales del fabricante. Verifica barrenado y compatibilidad. <a href={gear.url} target="_blank" rel="noreferrer">Ficha del sprocket</a></small></label>}</>})()}
+ <label className="field calculationname"><span>Modelo Intralox · banda de recorrido recto</span><select className="textcontrol" value={BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'))?.id||'manual'} onChange={e=>{const b=BELTS.find(v=>v.id===e.target.value);if(b)setS(p=>({...p,x:{...p.x,beltPitchMm:b.pitch,beltSurfaceMassKgPerM2:0,sprocketTeeth:0},source:'Intralox '+b.name+' — '+b.url}));else set({source:''});}}><option value="manual">Otra banda / captura manual</option>{BELTS.map(b=><option key={b.id} value={b.id}>{b.name} · paso {b.pitch} mm</option>)}</select><small>El paso se carga desde la ficha de la serie seleccionada. La masa superficial, los dientes y el material de varilla dependen de la variante concreta; se autocompletan cuando hay dato publicado integrado y, de otro modo, se capturan desde la ficha oficial.</small>{BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'))&&<a href={BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'))?.url} target="_blank" rel="noreferrer">Consultar ficha del fabricante</a>}</label>
+ {(()=>{const belt=BELTS.find(b=>s.source.startsWith('Intralox '+b.name+' —'));if(!belt)return null;const mats=MATERIALS[belt.id]||[];const series=Number(belt.id.match(/\d+/)?.[0]);const gear=GEARS[belt.id]||GEARS_BY_SERIES[series];const match=s.source.match(/ · Material: ([^·]+) · Varilla: ([^·]+)/);return <><label className="field calculationname"><span>Material de banda</span><select className="textcontrol" value={match?.[1]?.trim()||''} onChange={e=>{const m=mats.find(v=>v.name===e.target.value);setS(p=>({...p,x:{...p.x,beltSurfaceMassKgPerM2:m?.mass||0},source:p.source.replace(/ · Material: [^·]+ · Varilla: [^·]+/,'')+(m?' · Material: '+m.name+' · Varilla: estándar del fabricante':'')}));}}><option value="">Selecciona material / captura masa manual</option>{mats.map(m=><option key={m.name} value={m.name}>{m.name} · {m.mass} kg/m²</option>)}</select><small>{mats.length?'Masa de la configuración documentada; confirma varilla, ancho y edición de catálogo.':'Seleccionable; falta integrar el peso por material en esta variante. Captura su masa superficial de ficha.'}</small></label>{gear&&<label className="field calculationname"><span>Sprocket compatible · catálogo de referencia</span><select className="textcontrol" value={gear.items.some(g=>g.teeth===x.sprocketTeeth)?String(x.sprocketTeeth):''} onChange={e=>change('sprocketTeeth',Number(e.target.value))}><option value="">Selecciona tamaño / captura manual</option>{gear.items.map(g=><option key={g.teeth} value={g.teeth}>{g.teeth} dientes · primitivo nominal {g.pitch} mm · exterior nominal {g.outer} mm</option>)}</select><small>El cálculo usa paso de banda y dientes para estimar velocidad. Diámetro primitivo/exterior son nominales; confirma el material, tipo, barrenado y compatibilidad del sprocket. <a href={gear.url} target="_blank" rel="noreferrer">Ficha de sprockets</a></small></label>}</>})()}
  <div className="statusbox partial"><Info size={18}/><p>Alcance actual: banda modular recta. ThermoDrive requiere un modelo propio y aún no está calculada. Sumitomo se verifica con datos de su ficha de catálogo.</p></div> <div className="fieldgrid">{fields.map(f=><FieldControl key={f.key} f={f} value={x[f.key]} onChange={v=>change(f.key,v)}/>)}</div>
 
  <div className="fieldgrid"><label className="field"><span>Referencia de banda / sprocket</span><input className="textcontrol" value={s.source} onChange={e=>set({source:e.target.value})} placeholder="Fabricante, serie, catálogo y revisión"/></label><label className="field"><span>Condiciones de operación</span><input className="textcontrol" value={s.duty} onChange={e=>set({duty:e.target.value})} placeholder="Horas/día, arranques/h, carga y ambiente"/></label></div>
